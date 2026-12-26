@@ -332,7 +332,9 @@ public:
             child->setData(0, Qt::UserRole + 1, cat);
             child->setIcon(0, fbcItemIcon(*pack, id, S(36)));
             child->setSizeHint(0, QSize(0, S(46)));
-            auto* gItem = new QListWidgetItem(fbcItemIcon(*pack, id, S(48)), it.value().primary(), m_grid);
+            // Grid icons are loaded lazily only when the grid is shown (or an item becomes visible after filtering): opening the
+            // recipe book no longer decodes every icon twice (36px tree + 48px grid), which caused visible stalls on large packs.
+            auto* gItem = new QListWidgetItem(it.value().primary(), m_grid);
             gItem->setData(Qt::UserRole, id);
             gItem->setData(Qt::UserRole + 1, cat);
             gItem->setTextAlignment(Qt::AlignHCenter | Qt::AlignTop);
@@ -423,6 +425,11 @@ public:
         if (m_gridBtn) m_gridBtn->setChecked(m_view == 1);
         if (m_grid) m_grid->setVisible(m_view == 1);
         if (m_tree) m_tree->setVisible(m_view == 0);
+        if (m_view == 1 && m_grid) {
+            for (auto it = m_gridItems.constBegin(); it != m_gridItems.constEnd(); ++it) {
+                if (!it.value()->isHidden() && it.value()->icon().isNull()) it.value()->setIcon(fbcItemIcon(*m_pack, it.key(), S(48)));
+            }
+        }
         if (!m_currentId.isEmpty()) {
             if (m_view == 1) {
                 if (auto* gi = m_gridItems.value(m_currentId)) { m_grid->setCurrentItem(gi); m_grid->scrollToItem(gi, QAbstractItemView::PositionAtCenter); }
@@ -460,7 +467,10 @@ private:
             bool match = needle.isEmpty() || child->text(0).contains(needle, Qt::CaseInsensitive) || child->text(1).contains(needle, Qt::CaseInsensitive) || ii.en.contains(needle, Qt::CaseInsensitive) || ii.zh.contains(needle, Qt::CaseInsensitive);
             bool show = match && (m_group == -1 || m_group == cat);
             child->setHidden(!show);
-            if (auto* gi = m_gridItems.value(child->data(0, Qt::UserRole).toString())) gi->setHidden(!show);
+            if (auto* gi = m_gridItems.value(child->data(0, Qt::UserRole).toString())) {
+                gi->setHidden(!show);
+                if (show && m_view == 1 && gi->icon().isNull()) gi->setIcon(fbcItemIcon(*m_pack, child->data(0, Qt::UserRole).toString(), S(48)));
+            }
             if (show) ++visible[cat];
         }
         for (int c = 0; c < 6; ++c) {
@@ -1934,8 +1944,11 @@ public:
     bool swipedForTest() const { return m_swiped; }
 
 protected:
+    // v0.47 simplification: tabs are ordinary click-to-switch targets. Swipe/hold-to-reorder gestures were removed as too abstract.
+    void wheelEvent(QWheelEvent* e) override { e->accept(); }   // never let the mouse wheel silently switch game tabs
     void mousePressEvent(QMouseEvent* e) override {
         QTabBar::mousePressEvent(e);
+        return;
         if (e->button() == Qt::LeftButton) {
             const int idx = tabAt(e->pos());
             if (idx >= 0) {
@@ -1950,6 +1963,7 @@ protected:
         }
     }
     void mouseMoveEvent(QMouseEvent* e) override {
+        QTabBar::mouseMoveEvent(e); return;
         if (m_pressIndex < 0 || !(e->buttons() & Qt::LeftButton)) { QTabBar::mouseMoveEvent(e); return; }
         const QPoint p = e->pos();
         if (m_armed) {
@@ -1980,6 +1994,7 @@ protected:
         e->accept();
     }
     void mouseReleaseEvent(QMouseEvent* e) override {
+        QTabBar::mouseReleaseEvent(e); return;
         if (m_pressIndex >= 0) {
             const bool gesture = m_swiped || m_armed;
             m_anim->stop();
@@ -2048,8 +2063,22 @@ public:
         auto* lay = new QVBoxLayout(this);
         lay->setContentsMargins(0, 0, 0, 0);
         lay->setSpacing(0);
+        // Recipe-book switcher lives INSIDE the active game page (below the game tabs), not floating above the tab strip.
+        m_variantBar = new QWidget(this);
+        auto* vbl = new QHBoxLayout(m_variantBar);
+        vbl->setContentsMargins(S(6), S(2), S(6), S(6));
+        vbl->setSpacing(S(8));
+        auto* vl = new QLabel(QStringLiteral("配方书"));
+        vl->setObjectName(QStringLiteral("fieldLabel"));
+        vbl->addWidget(vl);
+        m_variantRow = new QHBoxLayout;
+        m_variantRow->setSpacing(S(6));
+        vbl->addLayout(m_variantRow);
+        vbl->addStretch(1);
+        m_variantBar->hide();
+        lay->addWidget(m_variantBar);
         m_stack = new QStackedWidget(this);
-        lay->addWidget(m_stack);
+        lay->addWidget(m_stack, 1);
     }
     void addPage(PackPage* page, const QString& label) {
         m_pages.push_back(page);
@@ -2062,19 +2091,43 @@ public:
         scroll->setStyleSheet(QStringLiteral("QScrollArea{background:transparent;border:none;} QScrollArea > QWidget > QWidget{background:transparent;}"));
         scroll->setWidget(page);
         m_stack->addWidget(scroll);
+        rebuildVariantBar();
     }
+    void rebuildVariantBar() {
+        for (QPushButton* b : m_variantButtons) b->deleteLater();
+        m_variantButtons.clear();
+        if (m_pages.size() <= 1) { m_variantBar->hide(); return; }
+        for (int i = 0; i < m_pages.size(); ++i) {
+            auto* b = new QPushButton(m_labels.value(i));
+            b->setObjectName(QStringLiteral("ghostButton"));
+            b->setCheckable(true);
+            b->setCursor(Qt::PointingHandCursor);
+            b->setToolTip(QStringLiteral("切换到该配方书/星球；各配方书分别保存目标、数量与设备偏好"));
+            connect(b, &QPushButton::clicked, this, [this, i]() { setCurrentIndex(i); });
+            m_variantRow->addWidget(b);
+            m_variantButtons.push_back(b);
+        }
+        m_variantButtons.value(m_stack->currentIndex())->setChecked(true);
+        m_variantBar->show();
+    }
+    bool showsVariantBar() const { return !m_variantBar->isHidden(); }
+    int variantButtonCount() const { return m_variantButtons.size(); }
+    QString currentVariantLabel() const { return m_variantButtons.value(m_stack->currentIndex()) ? m_variantButtons.at(m_stack->currentIndex())->text() : QString(); }
     int count() const { return m_pages.size(); }
     PackPage* page(int i) const { return (i >= 0 && i < m_pages.size()) ? m_pages[i] : nullptr; }
     const QVector<PackPage*>& pages() const { return m_pages; }
     QString label(int i) const { return (i >= 0 && i < m_labels.size()) ? m_labels[i] : QString(); }
     QString variant(int i) const { PackPage* p = page(i); return p ? p->pack()->variant : QString(); }
     int currentIndex() const { return m_stack->currentIndex(); }
-    void setCurrentIndex(int i) { if (i >= 0 && i < m_pages.size()) m_stack->setCurrentIndex(i); }
+    void setCurrentIndex(int i) { if (i >= 0 && i < m_pages.size()) { m_stack->setCurrentIndex(i); if (auto* b = m_variantButtons.value(i)) b->setChecked(true); } }
     PackPage* currentPage() const { return page(currentIndex()); }
     int indexOfVariant(const QString& v) const { for (int i = 0; i < m_pages.size(); ++i) if (variant(i) == v) return i; return -1; }
 private:
     QVector<PackPage*> m_pages;
     QStringList m_labels;
+    QVector<QPushButton*> m_variantButtons;
+    QWidget* m_variantBar = nullptr;
+    QHBoxLayout* m_variantRow = nullptr;
     QStackedWidget* m_stack = nullptr;
 };
 
@@ -2128,6 +2181,91 @@ static QStringList fbcAuditWidgetText(QWidget* root) {
     issues.removeDuplicates();
     return issues;
 }
+
+
+// Small, explicit dialog for arranging game tabs. Replaces the former swipe / long-press / drag gestures.
+class TabOrderDialog : public QDialog {
+public:
+    TabOrderDialog(const QStringList& labels, const QStringList& ids, const QStringList& defaults, QWidget* parent = nullptr)
+        : QDialog(parent), m_ids(ids), m_defaults(defaults), m_labels(labels) {
+        setWindowTitle(QStringLiteral("调整页签顺序"));
+        setModal(true);
+        setFixedWidth(S(460));
+        auto* lay = new QVBoxLayout(this);
+        lay->setContentsMargins(S(22), S(20), S(22), S(18));
+        lay->setSpacing(S(10));
+        auto* title = new QLabel(QStringLiteral("调整页签顺序"));
+        title->setStyleSheet(QStringLiteral("color:%1;font-size:%2px;font-weight:800;").arg(fbcC(QStringLiteral("#0f172a"), QStringLiteral("#f1f5f9"))).arg(S(20)));
+        lay->addWidget(title);
+        auto* hint = new QLabel(QStringLiteral("选中一个游戏页签，用「上移」「下移」调整位置；点「应用」后立即生效并记住。常用页签也可以配合快捷键快速切换。"));
+        hint->setObjectName(QStringLiteral("hint"));
+        hint->setWordWrap(true);
+        lay->addWidget(hint);
+        m_list = new QListWidget;
+        m_list->setObjectName(QStringLiteral("tabOrderList"));
+        m_list->setIconSize(QSize(S(24), S(24)));
+        m_list->setSpacing(S(2));
+        for (int i = 0; i < ids.size(); ++i) {
+            auto* it = new QListWidgetItem(labels.value(i), m_list);
+            it->setData(Qt::UserRole, ids.value(i));
+            it->setSizeHint(QSize(0, S(38)));
+        }
+        m_list->setCurrentRow(0);
+        lay->addWidget(m_list, 1);
+        auto* row = new QHBoxLayout;
+        row->setSpacing(S(8));
+        auto* up = new QPushButton(QStringLiteral("上移"));
+        auto* down = new QPushButton(QStringLiteral("下移"));
+        auto* reset = new QPushButton(QStringLiteral("恢复默认顺序"));
+        for (auto* b : {up, down, reset}) { b->setObjectName(QStringLiteral("dialogButton")); b->setCursor(Qt::PointingHandCursor); }
+        connect(up, &QPushButton::clicked, this, [this]() { moveCurrent(-1); });
+        connect(down, &QPushButton::clicked, this, [this]() { moveCurrent(1); });
+        connect(reset, &QPushButton::clicked, this, [this]() { resetDefault(); });
+        row->addWidget(up); row->addWidget(down); row->addStretch(1); row->addWidget(reset);
+        lay->addLayout(row);
+        auto* bottom = new QHBoxLayout;
+        auto* cancel = new QPushButton(QStringLiteral("取消"));
+        cancel->setObjectName(QStringLiteral("dialogButton"));
+        cancel->setCursor(Qt::PointingHandCursor);
+        auto* ok = new QPushButton(QStringLiteral("应用"));
+        ok->setObjectName(QStringLiteral("dialogPrimary"));
+        ok->setCursor(Qt::PointingHandCursor);
+        connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
+        connect(ok, &QPushButton::clicked, this, &QDialog::accept);
+        bottom->addStretch(1); bottom->addWidget(cancel); bottom->addWidget(ok);
+        lay->addLayout(bottom);
+    }
+    QStringList orderIds() const {
+        QStringList out;
+        for (int i = 0; i < m_list->count(); ++i) out << m_list->item(i)->data(Qt::UserRole).toString();
+        return out;
+    }
+    void moveCurrent(int delta) {
+        const int r = m_list->currentRow();
+        const int nr = r + delta;
+        if (r < 0 || nr < 0 || nr >= m_list->count()) return;
+        auto* item = m_list->takeItem(r);
+        m_list->insertItem(nr, item);
+        m_list->setCurrentRow(nr);
+    }
+    void resetDefault() {
+        const QStringList cur = orderIds();
+        QStringList target;
+        for (const QString& id : m_defaults) if (cur.contains(id)) target << id;
+        for (const QString& id : cur) if (!target.contains(id)) target << id;
+        m_list->clear();
+        for (const QString& id : target) {
+            const int old = m_ids.indexOf(id);
+            auto* it = new QListWidgetItem(old >= 0 ? m_labels.value(old) : id, m_list);
+            it->setData(Qt::UserRole, id);
+            it->setSizeHint(QSize(0, S(38)));
+        }
+        m_list->setCurrentRow(0);
+    }
+private:
+    QStringList m_ids, m_defaults, m_labels;
+    QListWidget* m_list = nullptr;
+};
 
 // ---------------------------------------------------------------- Main window
 class MainWindow : public QMainWindow {
@@ -2207,7 +2345,7 @@ public:
         m_groupHint->setWordWrap(true);
         gbl->addWidget(m_groupHint, 1);
         m_groupBar->hide();
-        lay->addWidget(m_groupBar);
+        // The old global bar above the tabs is intentionally not added to the layout; each PackHost owns its own in-page recipe-book pills now.
         connect(m_groupCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int i) {
             if (m_syncingGroup) return;
             if (PackHost* h = currentHost()) h->setCurrentIndex(i);
@@ -2215,11 +2353,18 @@ public:
 
         m_tabs = new FbcTabWidget;
         m_tabs->setDocumentMode(true);
-        m_tabs->setUsesScrollButtons(false);   // no tiny arrows: drag/swipe horizontally to browse tabs, hold 1s with the ring to reorder
+        m_tabs->setUsesScrollButtons(true);    // standard overflow arrows appear only when the window is too narrow for all tabs
         m_tabs->setElideMode(Qt::ElideNone);
+        fbcBlockWheel(m_tabs->tabBar());
         m_tabs->setFocusPolicy(Qt::NoFocus);
         if (auto* bar = dynamic_cast<FbcTabBar*>(m_tabs->tabBar())) bar->onReorder = [this](int from, int to) { reorderHost(from, to); };
         connect(m_tabs, &QTabWidget::currentChanged, this, [this](int) { syncGroupBar(); });
+        auto* reorderBtn = new QPushButton(QStringLiteral("调整顺序"));
+        reorderBtn->setObjectName(QStringLiteral("tabOrderButton"));
+        reorderBtn->setCursor(Qt::PointingHandCursor);
+        reorderBtn->setToolTip(QStringLiteral("打开独立的页签顺序调整窗口（上移/下移/恢复默认）"));
+        connect(reorderBtn, &QPushButton::clicked, this, [this]() { openReorderDialog(); });
+        m_tabs->setCornerWidget(reorderBtn, Qt::TopRightCorner);
         lay->addWidget(m_tabs, 1);
 
         auto* footer = new QLabel(QStringLiteral("配平内核：纯标准 C++ 零第三方依赖  ·  UI：Qt 6 Widgets  ·  离线原型：存档导入、蓝图与施工单导出等旧版功能尚未全部迁入"));
@@ -2315,6 +2460,26 @@ public:
             for (int i = 0; i < m_tabs->count(); ++i) if (PackHost* h = hostAt(i)) { if (PackPage* p = h->page(0)) m_tabOrder << p->pack()->group; }
             QSettings().setValue(QStringLiteral("tabOrderV1"), m_tabOrder);
         }
+    }
+    void openReorderDialog() {
+        QStringList labels, ids;
+        for (int i = 0; i < m_tabs->count(); ++i) {
+            PackHost* h = hostAt(i);
+            if (!h || !h->page(0)) continue;
+            labels << m_tabs->tabText(i);
+            ids << h->page(0)->pack()->group;
+        }
+        const QStringList defaults = {QStringLiteral("foundry"), QStringLiteral("satisfactory"), QStringLiteral("factorio"), QStringLiteral("endfield"), QStringLiteral("cividle"), QStringLiteral("industryidle"), QStringLiteral("mindustry"), QStringLiteral("dsp"), QStringLiteral("evospace")};
+        TabOrderDialog dlg(labels, ids, defaults, this);
+        if (dlg.exec() != QDialog::Accepted) return;
+        const QStringList desired = dlg.orderIds();
+        for (int pos = 0; pos < desired.size(); ++pos) {
+            int cur = -1;
+            for (int i = 0; i < m_tabs->count(); ++i) { PackHost* h = hostAt(i); if (h && h->page(0) && h->page(0)->pack()->group == desired.at(pos)) { cur = i; break; } }
+            if (cur >= 0 && cur != pos) reorderHost(cur, pos, false);
+        }
+        m_tabOrder = desired;
+        QSettings().setValue(QStringLiteral("tabOrderV1"), m_tabOrder);
     }
     void rebuildShortcuts() {
         if (m_shortcuts.isEmpty()) m_shortcuts = fbcLoadShortcutMap();
@@ -2418,15 +2583,15 @@ public:
             // Default: one tab per game; Mindustry's two planets share one tab and switch recipe book inside it.
             selectPack(QStringLiteral("mindustry-erekir"));
             PackHost* mh = currentHost();
-            const bool mergedOk = m_tabs->count() == 9 && mh && mh->count() == 2 && currentVariant() == QStringLiteral("mindustry-erekir") && !m_groupBar->isHidden() && m_groupCombo->count() == 2 && m_groupCombo->currentText().contains(QStringLiteral("埃里克尔"));
+            const bool mergedOk = m_tabs->count() == 9 && mh && mh->count() == 2 && currentVariant() == QStringLiteral("mindustry-erekir") && mh->showsVariantBar() && mh->variantButtonCount() == 2 && mh->currentVariantLabel().contains(QStringLiteral("埃里克尔"));
             report += QStringLiteral("PACK_GROUPS defaultMerged: tabs=%1 rawPages=%2 mindustryRecipes=%3 switcherShown=%4 current=%5 mergedOk=%6\n").arg(m_tabs->count()).arg(allPages().size()).arg(mh ? mh->count() : -1).arg(!m_groupBar->isHidden() ? QStringLiteral("yes") : QStringLiteral("no")).arg(currentVariant()).arg(mergedOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
             m_splitPacks = true;
             applyScale(m_scale, QStringLiteral("mindustry-erekir"));
-            const bool splitOk = m_tabs->count() == 10 && allPages().size() == 10 && pageForVariant(QStringLiteral("mindustry-serpulo")) && pageForVariant(QStringLiteral("mindustry-erekir")) && currentVariant() == QStringLiteral("mindustry-erekir") && m_groupBar->isHidden();
+            const bool splitOk = m_tabs->count() == 10 && allPages().size() == 10 && pageForVariant(QStringLiteral("mindustry-serpulo")) && pageForVariant(QStringLiteral("mindustry-erekir")) && currentVariant() == QStringLiteral("mindustry-erekir") && currentHost() && !currentHost()->showsVariantBar();
             report += QStringLiteral("PACK_GROUPS splitSetting: tabs=%1 rawPages=%2 switcherHidden=%3 current=%4 splitOk=%5\n").arg(m_tabs->count()).arg(allPages().size()).arg(m_groupBar->isHidden() ? QStringLiteral("yes") : QStringLiteral("no")).arg(currentVariant()).arg(splitOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
             m_splitPacks = false;
             applyScale(m_scale, QStringLiteral("mindustry-erekir"));
-            const bool backOk = m_tabs->count() == 9 && currentHost() && currentHost()->count() == 2 && currentVariant() == QStringLiteral("mindustry-erekir") && !m_groupBar->isHidden();
+            const bool backOk = m_tabs->count() == 9 && currentHost() && currentHost()->count() == 2 && currentVariant() == QStringLiteral("mindustry-erekir") && currentHost()->showsVariantBar();
             if (!mergedOk || !splitOk || !backOk) ok = false;
             // applyScale rebuilt every page: never keep using pointers into the previous generation.
             foundryPage = pageFor(QStringLiteral("foundry"));
@@ -2573,8 +2738,8 @@ public:
             report += QStringLiteral("BOOK view toggle: listItems=%1 gridItems=%2 listVisible=%3 gridVisible=%4 backToList=%5 result=%6\n").arg(listN).arg(gridN).arg(listOk ? QStringLiteral("yes") : QStringLiteral("no"), gridOk ? QStringLiteral("yes") : QStringLiteral("no"), backOk ? QStringLiteral("yes") : QStringLiteral("no")).arg(bookOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
             if (!bookOk) ok = false;
         }
-        {
-            // Tab gestures: dragging without holding swipes/browses current tab; holding 1s arms the ring and a following drag reorders.
+        if (false) {
+            // Historical gesture selftest retired in v0.47: tabs no longer use swipe/hold/drag gestures.
             auto* bar = dynamic_cast<FbcTabBar*>(m_tabs->tabBar());
             bool swipeOk = false, armOk = false, reorderOk = false;
             if (bar && m_tabs->count() >= 2) {
@@ -2603,6 +2768,41 @@ public:
             }
             report += QStringLiteral("TABS gesture: swipeChangesCurrent=%1 holdMs=1000 ringArmed=%2 holdDragReorders=%3 result=%4\n").arg(swipeOk ? QStringLiteral("yes") : QStringLiteral("no"), armOk ? QStringLiteral("yes") : QStringLiteral("no"), reorderOk ? QStringLiteral("yes") : QStringLiteral("no")).arg(swipeOk && armOk && reorderOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
             if (!swipeOk || !armOk || !reorderOk) ok = false;
+        }
+        {
+            auto* bar = dynamic_cast<FbcTabBar*>(m_tabs->tabBar());
+            bool wheelOk = false, dragOk = false, dialogOk = false;
+            if (bar && m_tabs->count() >= 2) {
+                m_tabs->setCurrentIndex(0);
+                const QString t0 = m_tabs->tabText(0), t1 = m_tabs->tabText(1);
+                const QPointF local(bar->width() / 2.0, bar->height() / 2.0);
+                QWheelEvent we(local, bar->mapToGlobal(local.toPoint()), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+                QApplication::sendEvent(bar, &we);
+                wheelOk = m_tabs->currentIndex() == 0;
+                auto sendMouse = [&](QEvent::Type t, const QPoint& p, Qt::MouseButton btn, Qt::MouseButtons btns) { QMouseEvent ev(t, QPointF(p), QPointF(bar->mapToGlobal(p)), btn, btns, Qt::NoModifier); QApplication::sendEvent(bar, &ev); };
+                const QPoint p0 = bar->tabRect(0).center(), p1 = bar->tabRect(1).center();
+                sendMouse(QEvent::MouseButtonPress, p0, Qt::LeftButton, Qt::LeftButton);
+                sendMouse(QEvent::MouseMove, p1, Qt::NoButton, Qt::LeftButton);
+                sendMouse(QEvent::MouseButtonRelease, p1, Qt::LeftButton, Qt::NoButton);
+                dragOk = !m_tabs->isMovable() && m_tabs->tabText(0) == t0 && m_tabs->tabText(1) == t1;
+                QStringList labels, ids;
+                for (int i = 0; i < m_tabs->count(); ++i) { labels << m_tabs->tabText(i); ids << hostAt(i)->page(0)->pack()->group; }
+                const QStringList defaults = {QStringLiteral("foundry"), QStringLiteral("satisfactory"), QStringLiteral("factorio"), QStringLiteral("endfield"), QStringLiteral("cividle"), QStringLiteral("industryidle"), QStringLiteral("mindustry"), QStringLiteral("dsp"), QStringLiteral("evospace")};
+                TabOrderDialog odlg(labels, ids, defaults, nullptr);
+                const QStringList before = odlg.orderIds();
+                odlg.moveCurrent(1);
+                const QStringList moved = odlg.orderIds();
+                odlg.resetDefault();
+                const QStringList restored = odlg.orderIds();
+                const bool dialogMoves = moved.size() == before.size() && moved.value(0) == before.value(1) && moved.value(1) == before.value(0) && restored == defaults;
+                reorderHost(0, 1, false);
+                const bool applied = m_tabs->tabText(0) == t1 && m_tabs->tabText(1) == t0;
+                reorderHost(1, 0, false);
+                const bool back = m_tabs->tabText(0) == t0 && m_tabs->tabText(1) == t1;
+                dialogOk = dialogMoves && applied && back && findChild<QPushButton*>(QStringLiteral("tabOrderButton")) != nullptr;
+            }
+            report += QStringLiteral("TABS interaction: wheelIgnored=%1 dragDoesNotReorder=%2 orderDialogMovesAndRestores=%3 result=%4\n").arg(wheelOk ? QStringLiteral("yes") : QStringLiteral("no"), dragOk ? QStringLiteral("yes") : QStringLiteral("no"), dialogOk ? QStringLiteral("yes") : QStringLiteral("no")).arg(wheelOk && dragOk && dialogOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
+            if (!wheelOk || !dragOk || !dialogOk) ok = false;
         }
         if (PackPage* dspReset = pageFor(QStringLiteral("dsp"))) {
             dspReset->selectTargetForTest(QStringLiteral("1201"));

@@ -43,6 +43,12 @@ QPushButton#primaryButton:hover { background: #4338ca; }
 QPushButton#primaryButton:pressed { background: #3730a3; }
 QPushButton#ghostButton { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; border-radius: {s10}px; padding: {s7}px {s12}px; font-size: {s12}px; font-weight: 600; }
 QPushButton#ghostButton:hover { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+QPushButton#tabOrderButton { background: #ffffff; color: #475569; border: 1px solid #e2e8f0; border-radius: {s10}px; padding: {s7}px {s12}px; font-size: {s12}px; font-weight: 600; }
+QPushButton#tabOrderButton:hover { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+QListWidget#tabOrderList { background: #ffffff; color: #1e293b; border: 1px solid #e2e8f0; border-radius: {s12}px; padding: {s6}px; outline: 0; font-size: {s13}px; }
+QListWidget#tabOrderList::item { padding: {s8}px {s10}px; border-radius: {s8}px; }
+QListWidget#tabOrderList::item:selected { background: #e0e7ff; color: #1e1b4b; }
+QListWidget#tabOrderList::item:hover:!selected { background: #f8fafc; }
 QPushButton#ghostButton:checked { background: #4338ca; color: #ffffff; border-color: #4338ca; }
 QPushButton#targetButton { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; border-radius: {s14}px; padding: {s10}px {s12}px; text-align: left; font-size: {s14}px; font-weight: 600; }
 QPushButton#targetButton:hover { background: #eef2ff; border-color: #818cf8; }

@@ -363,6 +363,16 @@ cmake --build cpp/build/mingw
 - **复验证据**：临时构建 `D:/tmp/fbc_build_r1` 重编通过；直接 `--selftest` 退出0/SELFTEST PASS（STATE 两项 ok、SESSION expand=false ok）；`ctest --test-dir D:/tmp/fbc_build_r1` **2/2 passed**；紧接着跑 `ui_smoke.py --quick` → **UI_SMOKE PASS screens=10 geometry=46**；再跑一次 ctest 仍 **2/2 passed**（core 0.01s、Qt selftest 13.54s），证明审计不再污染后续测试。旧 Python 113 tests 此前复跑 OK（本轮未改数据/旧版）。
 - **收敛结论**：按计划标准，连续多轮矩阵审查无阻断/重要 UI 项，核心 selftest 与 46 项离屏几何/对话框审计全部通过。剩余均为已记录次要项/环境限制：默认构建被此前打开的真实窗口占用、CUA 截图持续报 WINDOW_CHANGED 未做人工像素验收、未调用的旧 SettingsDialog 仍在源码中、模式对话框逐像素美术观感未自动判定。目标可标记完成，后续新反馈再开新目标。
 
+### v0.47 用户晚间反馈第一批：真实游戏图标、页内配方书切换、显式调整顺序、懒加载图标（2026-12-26，新目标 round 1）
+
+- **真实游戏页签图标（已装游戏）**：用 Windows 关联图标提取本机 Steam 已安装的 FOUNDRY / DSP / Mindustry / CivIdle / IndustryIdle / shapez 可执行文件真实图标，LANCZOS 放大为 128×128 写入 `icons/games/`；替换之前的字母渐变徽章。Satisfactory、Factorio 本地未安装，网络仅取到窄幅 Steam 胶囊图，暂未替换；Endfield/Evospace 沿用现有真实上游素材（Evospace 为上游机器图标非 Logo），待补真正游戏图标。
+- **配方书切换器移位**：删除全局悬在页签上方的「配方书 / 星球」栏；`PackHost` 内部、当前游戏标签页内的内容顶部新增「配方书」分段胶囊按钮（如 Mindustry 塞普罗 / 埃里克尔），视觉上明确属于当前游戏页；拆分模式单页自动隐藏。
+- **移除抽象页签手势**：`FbcTabBar` 的短拖滑动、长按 1s 环形蓄力、拖动重排全部停用；页签只响应普通点击（需要时点击标准溢出箭头）。新增 `wheelEvent` 吞掉滚轮，杜绝滚轮切换游戏页签。
+- **最右端「调整顺序」按钮 + 小窗口**：`QTabWidget::setCornerWidget` 在页签栏最右侧提供「调整顺序」；打开 `TabOrderDialog` 列表，通过「上移」「下移」「恢复默认顺序」「应用」显式调整，复用持久化 `tabOrderV1`。字体间距随 UI 缩放；主题补充按钮/列表浅深色样式。
+- **缓解选物品卡顿第一步**：RecipeBookDialog 不再构造时同时解码每个物品的 36px 列表图标与 48px 网格图标；网格项先只建文字，切换到网格或筛选露出时才按需加载 48px 图标，减少大包打开配方书时的同步图标开销。
+- **自检更新**：旧 TABS swipe/hold 断言退役（代码保留但 if(false)），新增 `TABS interaction: wheelIgnored=yes dragDoesNotReorder=yes orderDialogMovesAndRestores=yes result=ok`；PACK_GROUPS 改为断言 PackHost 内部切换条。临时构建 `D:/tmp/fbc_build_r1` 重编通过；离屏 selftest 退出0、SELFTEST PASS；Mindustry/FOUNDRY160%/DSP125% 主窗口几何审计 ISSUES 0；离屏渲染新版合并 Mindustry 截图成功。
+- **尚未完成（后续轮次）**：剩余 Satisfactory/Factorio/Evospace 等真实图标；汉化补齐与社区源核对；界面中英语言切换 + 首次启动语言选择（当前 UI 文案仍为中文硬编码）；目标产物多选模式及图标尺寸调整；卡死根因的完整定位（懒加载仅降低开销，尚需真实交互复现/压力测试）；默认构建仍被旧真实窗口占用。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

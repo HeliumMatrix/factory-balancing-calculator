@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第九轮（v0.47，新反馈目标 round 1）**：用户晚间实测反馈 → 新目标 goal-b2e8937b。本批完成：本机已装 6 个游戏 exe 真实图标替换（FOUNDRY/DSP/Mindustry/CivIdle/IndustryIdle/shapez；Satisfactory/Factorio/Evospace 等仍待）；Mindustry 配方书切换从页签上方全局栏移到 PackHost 页面内胶囊按钮；移除页签滑动/长按/拖动重写，禁滚轮切页签，保留窄窗标准溢出箭头；最右端「调整顺序」按钮 + TabOrderDialog（上/下移/恢复默认/应用，持久化）；RecipeBook 网格图标懒加载以缓解打开卡顿。selftest PASS（新 TABS interaction 断言），3 组几何审计 ISSUES0。**未完成**：完整汉化、界面中英切换与首次启动语言选择、多目标选择、卡死根因复现、其余真实图标。默认构建仍被运行中的旧窗口占用。
+>
 > **2026-12-26 第八轮（v0.46，goal round 6，收敛）**：修掉测试 namespace 未清理导致的 selftest 自锁污染（STATE/SESSION expand=true 失败）——测试/审计模式启动即清空专用 SelfTest namespace；之后 ctest 2/2 passed、ui_smoke --quick PASS screens=10 geometry=46、再次 ctest 仍 2/2 passed。此前多轮已过46项几何审计，按计划标准 UI 优化目标收敛；默认构建仍待真实窗口释放后重建，详见 cpp/README.md v0.46。
 >
 > **2026-12-26 第七轮（v0.45，goal round 5）**：`--ui-report` 审计模式彻底隔离真实 QSettings 与窗口几何恢复（与非 selftest 共用 SelfTest namespace，m_restoreUiState=false），审计改用真实首选窗口尺寸 125%=1850×1150、160%=2368×1472 并复验 ISSUES 0；selftest PASS，ui_smoke --quick PASS screens=10 geometry=46。提交 v0.45。真实窗口仍被占用且 CUA 截图仍 WINDOW_CHANGED，未发输入。
