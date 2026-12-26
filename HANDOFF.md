@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第十二轮（v0.50，新反馈目标 round 3）**：旧真实窗口已关闭，默认目录 `cpp/build/mingw/fbc_qt.exe` 已成功重建为最新 v0.49（1,384,503 字节）；默认构建 CTest **2/2 passed**（core 0.08s、Qt selftest 13.67s），check_packs mindustry OK。用户可直接运行默认产物验证。剩余挂账：中英界面语言切换+首次启动选择、多目标选择、卡死根因复现、其余汉化、Evospace Logo。
+>
 > **2026-12-26 第十一轮（v0.49，新反馈目标 round 2）**：用 Factorio/Satisfactory/Endfield 官方 favicon 替换剩余占位页签图标，可见页签全部为真实游戏素材（Evospace 为上游真实机器像素图）。ui_smoke --quick PASS screens=10 geometry=46；selftest PASS。提交 v0.49。
 >
 > **2026-12-26 第十轮（v0.48，新反馈目标 round 1 续）**：Mindustry 官方中文接入：`tools/import_mindustry_i18n.py` 从本机 Steam Mindustry desktop.jar bundle_zh_CN 生成 `knowledge/i18n/mindustry.json`（22物品/18建筑/18单元）；pack.hpp 支持 i18n buildings/units 与顶层来源，UI 来源提示去硬编码。selftest 新增断言塞普罗17/17、埃里克尔12/12、phaseFabric=相织布、unit=相织布编织器，通过。其余汉化/中英切换/多目标/卡死根因/剩余图标仍未完成。

@@ -387,6 +387,12 @@ cmake --build cpp/build/mingw
 - **验证**：临时构建下 `ui_smoke.py --quick` → **UI_SMOKE PASS screens=10 geometry=46**（Mindustry 中文名称/单元名替换后各游戏主界面、配方书、设置三页仍无裁切）；此前 selftest 退出0/SELFTEST PASS（含 Mindustry 官方中文断言）。
 - **仍未完成**：界面中英语言切换与首次启动语言选择、目标产物多选、卡死根因完整定位、Satisfactory/Factorio/CivIdle/IndustryIdle/Evospace 的进一步汉化。
 
+### v0.50 默认构建恢复最新、CTest 正式复验（2026-12-26，新反馈目标 round 3）
+
+- 旧真实窗口已关闭，不再锁定 `cpp/build/mingw/fbc_qt.exe`；执行 `cmake --build cpp/build/mingw` 成功链接最新 v0.49 源码（exe 1,384,503 字节，20:14 更新）。
+- `ctest --test-dir cpp/build/mingw --output-on-failure`：**2/2 passed**（fbc_core_tests 0.08s、fbc_qt_selftest 13.67s）；`python tools/check_packs.py mindustry` OK（22 物品/18 建筑/18 单元/13 本地化项）。现在可直接从默认目录运行最新界面：真实游戏页签图标、页内配方书胶囊、调整顺序按钮、Mindustry 官方中文名。
+- 仍未完成：界面中英语言切换/首次启动语言选择、多目标选择、卡死根因完整复现、其余汉化与 Evospace Logo。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。
