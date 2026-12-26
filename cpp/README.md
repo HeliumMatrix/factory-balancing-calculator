@@ -356,6 +356,13 @@ cmake --build cpp/build/mingw
 - **验证**：临时构建 `D:/tmp/fbc_build_r1` 重编通过；离屏 selftest 退出0/SELFTEST PASS；DSP 白糖×100 125%深色窗口 1850×1150 ISSUES 0、FOUNDRY 160%浅色 2368×1472 ISSUES 0；`ui_smoke.py --quick` → **UI_SMOKE PASS screens=10 geometry=46**（全部 46 项几何审计在隔离模式下通过）。
 - **真实窗口只读检查**：已获准的窗口仍在运行；再次尝试只读 CUA 截图仍返回 `WINDOW_CHANGED: The window size changed during capture; capture the window again`，未发送任何输入、未关闭窗口。默认构建仍待窗口释放后重建。
 
+### v0.46 测试状态隔离修复与 UI 收敛复验（2026-12-26，goal round 6）
+
+- **最终复验发现真实测试隐患**：加入隔离后的 `--ui-report` 运行过多次后，CTest 的 `fbc_qt_selftest` 出现 `STATE retention ... retainedAfterScale=FAIL` 与 `SESSION ... expand=true result=FAIL`；直接重跑也复现。原因是测试专用 QSettings namespace 只做了“切换”但从未清理，之前某次运行残留的 `sessionStateV1` 被 selftest 启动时读入，导致页面初始 expand=true；随后 selftest 的备份/还原又把这个被污染的值留存下来，形成自锁。
+- **修复**：main 在 selftest 或 `--ui-report` 模式下切到 `FactoryBalancingCalculatorSelfTest / QtPrototypeSelfTest` 后立即 `QSettings testSettings; testSettings.clear(); testSettings.sync();`。只清理测试专用 namespace，不触碰真实用户配置（真实 namespace 为 `FactoryBalancingCalculator/FactoryBalancingCalculatorQtPrototype`）。
+- **复验证据**：临时构建 `D:/tmp/fbc_build_r1` 重编通过；直接 `--selftest` 退出0/SELFTEST PASS（STATE 两项 ok、SESSION expand=false ok）；`ctest --test-dir D:/tmp/fbc_build_r1` **2/2 passed**；紧接着跑 `ui_smoke.py --quick` → **UI_SMOKE PASS screens=10 geometry=46**；再跑一次 ctest 仍 **2/2 passed**（core 0.01s、Qt selftest 13.54s），证明审计不再污染后续测试。旧 Python 113 tests 此前复跑 OK（本轮未改数据/旧版）。
+- **收敛结论**：按计划标准，连续多轮矩阵审查无阻断/重要 UI 项，核心 selftest 与 46 项离屏几何/对话框审计全部通过。剩余均为已记录次要项/环境限制：默认构建被此前打开的真实窗口占用、CUA 截图持续报 WINDOW_CHANGED 未做人工像素验收、未调用的旧 SettingsDialog 仍在源码中、模式对话框逐像素美术观感未自动判定。目标可标记完成，后续新反馈再开新目标。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

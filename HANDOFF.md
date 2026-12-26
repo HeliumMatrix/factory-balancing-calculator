@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第八轮（v0.46，goal round 6，收敛）**：修掉测试 namespace 未清理导致的 selftest 自锁污染（STATE/SESSION expand=true 失败）——测试/审计模式启动即清空专用 SelfTest namespace；之后 ctest 2/2 passed、ui_smoke --quick PASS screens=10 geometry=46、再次 ctest 仍 2/2 passed。此前多轮已过46项几何审计，按计划标准 UI 优化目标收敛；默认构建仍待真实窗口释放后重建，详见 cpp/README.md v0.46。
+>
 > **2026-12-26 第七轮（v0.45，goal round 5）**：`--ui-report` 审计模式彻底隔离真实 QSettings 与窗口几何恢复（与非 selftest 共用 SelfTest namespace，m_restoreUiState=false），审计改用真实首选窗口尺寸 125%=1850×1150、160%=2368×1472 并复验 ISSUES 0；selftest PASS，ui_smoke --quick PASS screens=10 geometry=46。提交 v0.45。真实窗口仍被占用且 CUA 截图仍 WINDOW_CHANGED，未发输入。
 >
 > **2026-12-26 第六轮（v0.44，goal round 4）**：快捷键设置增加逐行实时状态（已启用/已禁用/冲突：不生效 + tooltip 指明冲突对象）；恢复默认同时标记配方书视图回列表。selftest 新增实时状态断言并通过；prefs tab1 多缩放审计0问题；ui_smoke --quick PASS screens=10 geometry=46。提交 v0.44。

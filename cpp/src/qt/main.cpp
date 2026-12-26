@@ -2868,6 +2868,10 @@ int main(int argc, char** argv) {
         // Automated/offscreen selftests and geometry audits must never read or leave traces in the real user QSettings namespace.
         QCoreApplication::setOrganizationName(QStringLiteral("FactoryBalancingCalculatorSelfTest"));
         QCoreApplication::setApplicationName(QStringLiteral("QtPrototypeSelfTest"));
+        // Always start from a clean test namespace: a previous interrupted audit/selftest run must not leak sessionStateV1 into later runs.
+        QSettings testSettings;
+        testSettings.clear();
+        testSettings.sync();
     }
     QString root = findProjectRoot(explicitRoot);
     if (root.isEmpty()) {
