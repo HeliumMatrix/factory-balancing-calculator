@@ -19,7 +19,9 @@ def main():
     item_keys.update({'liquid-water': 'liquid.water.name', 'liquid-oil': 'liquid.oil.name', 'phaseFabric': 'item.phase-fabric.name', 'surgeAlloy': 'item.surge-alloy.name', 'fissileMatter': 'item.fissile-matter.name', 'sporePod': 'item.spore-pod.name'})
     items, missing = {}, []
     for iid in pack['items']:
-        key = item_keys.get(iid)
+        if iid.startswith('unit-'): key = 'unit.' + iid[5:] + '.name'
+        elif iid.startswith('liquid-'): key = 'liquid.' + iid[7:] + '.name'
+        else: key = item_keys.get(iid)
         if key and kv.get(key): items[iid] = {'zh': kv[key], 'source_key': key}
         else: missing.append(iid)
     buildings = {}
@@ -28,8 +30,11 @@ def main():
         if kv.get(key): buildings[bid] = {'zh': kv[key], 'source_key': key}
     units = {}
     for u in pack['units']:
-        key = 'block.' + u['building'] + '.name'
-        if kv.get(key): units[u['id']] = {'zh': kv[key], 'source_key': key}
+        bkey = 'block.' + u['building'] + '.name'
+        if u.get('combat_unit') and u.get('output_unit'):
+            ukey = 'unit.' + u['output_unit'] + '.name'
+            if kv.get(bkey) and kv.get(ukey): units[u['id']] = {'zh': kv[bkey] + '－' + kv[ukey], 'source_key': bkey + ' + ' + ukey, 'unit_name': kv[ukey]}
+        elif kv.get(bkey): units[u['id']] = {'zh': kv[bkey], 'source_key': bkey}
     out = {
         'schema': 'fbc-i18n-v1', 'pack': 'mindustry', 'locale': 'zh_CN',
         'source_name': 'Mindustry 官方简体中文语言包（本机已安装 Steam 版 jre/desktop.jar: bundles/bundle_zh_CN.properties）',

@@ -405,6 +405,17 @@ cmake --build cpp/build/mingw
 - **自检新增**：DSP 配方书打开时 172 个物品中初始仅加载 129 个树图标（最终产物+中间产物展开），其余按需加载；`BOOK view toggle ... initialTreeIcons=129 ... lazyOk=yes result=ok`。`ctest --test-dir cpp/build/mingw` 在默认构建重建后 **2/2 passed**（core 0.05s、Qt selftest 13.97s），SELFTEST PASS。
 - **说明**：这是性能与卡顿风险降低，不宣称已完全复现/根治用户遇到的无响应；后续仍需真实交互压测与事件循环阻塞定位。默认 `cpp/build/mingw/fbc_qt.exe` 已包含本改动。
 
+### v0.53 Mindustry RTS 战斗单位接入（2026-12-26，用户新需求）
+
+- **数据**：`tools/extract_mindustry.py` 新解析上游 `Blocks.java`（快照 `data/_dl/mindustry_blocks_units.java`，sha256 d7d0b7d5dc3b543b…）的 UnitFactory `UnitPlan` 与 Reconstructor `upgrades`：
+  - Serpulo 35 个：陆军/空军/海军工厂生产尖刀、爬行者、新星、耀斑、单子、利索、Retusa；数增级/多幂级/多幂级/无量级重构厂逐级升级到战锤、天蝎、死星等。
+  - Erekir 9 个：坦克/舰船/机甲制造厂生产围护、挣脱、天守，坦克/舰船/机甲再重构厂与高级再重构厂升级循迹/遮蔽/天赐及准绳/消散/天灾。
+  - 合计 **44 个战斗单位**物品（id `unit-<name>`），新增 14 个建筑/产线；mindustry 包由 22 物品/18 建筑/18 单元扩为 **69 物品/32 建筑/62 单元**（含 3 个冷却液/氢/氮伪物品用于重构厂连续消耗）。制造厂速率 = 3600/建造 ticks；单件物料按每分钟产出等比折算；重构每次升级消耗 1 个下级单位 + 物品成本（折算到每分钟）+ 连续冷却液速率，耗电记为负。UnitAssembler 的墙体+载荷组合单位暂未纳入（缺墙体物品/载荷语义）。
+  - 独立战斗单位分类 `CatUnit=6`「战斗单位（RTS 作战单位）」，配方书新增「战斗单位」筛选胶囊与分组；核心按多级 BOM 自动规划，例如目标战锤×10 会自动得到数增级重构厂×2、陆军工厂造尖刀×3 及硅/铅/煤/石墨上游。
+- **汉化与图标**：`import_mindustry_i18n.py` 扩展读取官方 bundle 的 unit.* / liquid.* / 新建筑名：物品 69/69 全部中文（尖刀、战锤、天蝎、死星、围护、准绳…），战斗产线显示名如「陆军工厂－尖刀」「无量级单位重构工厂－死星」。`import_mindustry_unit_icons.py` 从 Anuken/Mindustry 上游 GPLv3 sprites/units 下载 44 个真实单位图标（原始缓存 `data/_dl/mindustry_unit_sprites/` 212KB），128px 写入 `icons/mindustry/unit-<name>.png`。
+- **验证**：默认构建重建成功；`ctest` **2/2 passed**，selftest PASS，新断言 `CHECK mindustry combat-units serpulo=35 erekir=9 dagger=陆军工厂－尖刀 daggerZh=尖刀 producer=4 ok` 与 `MIND combat-unit plan target=unit-mace x10: additive-reconstructor::dagger-to-mace×2, ... ground-factory::dagger×3 ... result=ok`；`tools/check_packs.py mindustry` OK（69/32/62/57 产出/0 问题）；旧 Python 113 tests OK；Mindustry 配方书列表/图标网格与主界面几何审计 ISSUES 0。
+- **限制**：冷却液/氢/氮作为自然资源伪物品尚无可扩建产出配方（获取提示待补全），UnitAssembler 产物（如征服、颠覆等）与新版额外单位待后续；产线速率来自上游 master 快照，若与本机旧版存在差异需以游戏版本为准。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

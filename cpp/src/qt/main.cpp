@@ -235,17 +235,18 @@ public:
         auto* filterRow = new FlowLayout(nullptr, S(8), S(6));
         auto* group = new QButtonGroup(this);
         group->setExclusive(true);
-        const QString labels[7] = {
+        const QString labels[8] = {
             QStringLiteral("全部"),
             QStringLiteral("最终产物 %1").arg(pack->countCategory(CatFinal)),
             QStringLiteral("中间产物 %1").arg(pack->countCategory(CatIntermediate)),
             QStringLiteral("自然资源 %1").arg(pack->countCategory(CatNatural)),
             QStringLiteral("建筑与机器 %1").arg(pack->countCategory(CatMachine)),
+            QStringLiteral("战斗单位 %1").arg(pack->countCategory(CatUnit)),
             QStringLiteral("暂无配方 %1").arg(pack->countCategory(CatNoRecipe)),
             QStringLiteral("特殊获取 %1").arg(pack->countCategory(CatSpecial))
         };
-        const int ids[7] = {-1, CatFinal, CatIntermediate, CatNatural, CatMachine, CatNoRecipe, CatSpecial};
-        for (int i = 0; i < 7; ++i) {
+        const int ids[8] = {-1, CatFinal, CatIntermediate, CatNatural, CatMachine, CatUnit, CatNoRecipe, CatSpecial};
+        for (int i = 0; i < 8; ++i) {
             auto* b = new QPushButton(labels[i]);
             if (ids[i] != -1 && pack->countCategory(ids[i]) == 0) b->hide();
             b->setObjectName(QStringLiteral("ghostButton"));
@@ -290,7 +291,7 @@ public:
         m_grid->hide();
         lay->addWidget(m_grid, 1);
 
-        for (int c = 0; c < 6; ++c) {
+        for (int c = 0; c < 7; ++c) {
             m_parent[c] = new QTreeWidgetItem(m_tree);
             m_parent[c]->setFlags(Qt::ItemIsEnabled);
             QFont f = m_parent[c]->font(0);
@@ -302,7 +303,7 @@ public:
             }
         }
 
-        QVector<QTreeWidgetItem*> order[6];
+        QVector<QTreeWidgetItem*> order[7];
         int maxGridTextH = 0;
         for (auto it = pack->items.constBegin(); it != pack->items.constEnd(); ++it) {
             const QString& id = it.key();
@@ -347,7 +348,7 @@ public:
             order[cat].push_back(child);
         }
         m_grid->setGridSize(QSize(S(116), qMax(S(112), S(74) + maxGridTextH)));   // enough room for the longest item name (wrapped) in this pack
-        for (int c = 0; c < 6; ++c) {
+        for (int c = 0; c < 7; ++c) {
             std::sort(order[c].begin(), order[c].end(), [&](QTreeWidgetItem* a, QTreeWidgetItem* b) {
                 int byName = QString::localeAwareCompare(a->text(0), b->text(0));
                 return byName != 0 ? byName < 0 : a->text(1) < b->text(1);
@@ -471,7 +472,7 @@ private:
     }
     void applyFilter() {
         QString needle = m_search->text().trimmed();
-        int visible[6] = {0, 0, 0, 0, 0, 0};
+        int visible[7] = {0, 0, 0, 0, 0, 0, 0};
         for (auto* child : m_children) {
             int cat = child->data(0, Qt::UserRole + 1).toInt();
             const ItemInfo& ii = m_pack->info(child->data(0, Qt::UserRole).toString());
@@ -484,7 +485,7 @@ private:
             }
             if (show) ++visible[cat];
         }
-        for (int c = 0; c < 6; ++c) {
+        for (int c = 0; c < 7; ++c) {
             m_parent[c]->setHidden(visible[c] == 0);
             m_parent[c]->setText(0, QStringLiteral("%1（%2）").arg(m_pack->categoryTitle(c)).arg(visible[c]));
             if (!needle.isEmpty() || m_group != -1) m_parent[c]->setExpanded(true);
@@ -495,7 +496,7 @@ private:
     const PackData* m_pack;
     QLineEdit* m_search = nullptr;
     QTreeWidget* m_tree = nullptr;
-    QTreeWidgetItem* m_parent[6] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+    QTreeWidgetItem* m_parent[7] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
     QVector<QTreeWidgetItem*> m_children;
     QLabel* m_selectedInfo = nullptr;
     QPushButton* m_ok = nullptr;
@@ -1464,6 +1465,13 @@ public:
             const bool pendingShown = !m_acqCard->isHidden() && m_acqTitle->text().contains(QStringLiteral("待补全")) && m_acqToggle->isHidden() && m_warning->isHidden() && m_acqCompactLines.size() == 1;
             report += QStringLiteral("MIND natural-resource pending hint: card=%1 title=\"%2\" toggleHidden=%3 warningHidden=%4\n").arg(!m_acqCard->isHidden() ? QStringLiteral("shown") : QStringLiteral("HIDDEN")).arg(m_acqTitle->text()).arg(m_acqToggle->isHidden() ? QStringLiteral("yes") : QStringLiteral("no")).arg(m_warning->isHidden() ? QStringLiteral("yes") : QStringLiteral("no"));
             if (!pendingShown) return false;
+            // RTS combat units are real craftable outputs: a T2 Mace plan must build both the additive reconstructor and Dagger factories.
+            selectTargetForTest(QStringLiteral("unit-mace")); m_qty->setValue(10); runPlan();
+            const bool unitPlanOk = m_last.builds.count("additive-reconstructor::dagger-to-mace") > 0 && m_last.builds.count("ground-factory::dagger") > 0 && m_last.total_buildings() > m_last.builds.at("additive-reconstructor::dagger-to-mace") && m_last.power < 0 && m_last.materials_raw.size() > 0;
+            QStringList built;
+            for (const auto& kv : m_last.builds) built << QStringLiteral("%1×%2").arg(QString::fromStdString(kv.first)).arg(kv.second);
+            report += QStringLiteral("MIND combat-unit plan target=unit-mace x10: %1 power=%2 materialsRaw=%3 result=%4\n").arg(built.join(QStringLiteral(", ")), fbcFmtNum(m_last.power)).arg(m_last.materials_raw.size()).arg(unitPlanOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
+            if (!unitPlanOk) return false;
         }
         if (m_pack->key == QStringLiteral("endfield")) {
             const bool planOk = m_hasPlan && m_last.total_buildings() > 0 && m_last.power < 0;
@@ -2579,13 +2587,17 @@ public:
         if (!mdtPage || !erekirPage) ok = false;
         else {
             const PackData* sp = mdtPage->pack(); const PackData* ep = erekirPage->pack();
-            const bool planetOk = sp->recipes.size() == 11 && ep->recipes.size() == 7 && sp->items.size() == 17 && ep->items.size() == 12
+            const bool planetOk = sp->recipes.size() == 46 && ep->recipes.size() == 16 && sp->items.size() == 53 && ep->items.size() == 23
                 && !sp->recipes.count("oxidation-chamber::HeatProducer") && !ep->recipes.count("graphite-press::GenericCrafter")
                 && !sp->items.contains(QStringLiteral("tungsten")) && !sp->items.contains(QStringLiteral("carbide"))
                 && !ep->items.contains(QStringLiteral("sporePod")) && !ep->items.contains(QStringLiteral("plastanium"))
                 && sp->category.value(QStringLiteral("copper")) == CatNatural && sp->category.value(QStringLiteral("sand")) == CatNatural
-                && sp->localizedCount() == 17 && ep->localizedCount() == 12 && sp->info(QStringLiteral("phaseFabric")).zh == QStringLiteral("相织布") && ep->info(QStringLiteral("silicon")).zh == QStringLiteral("硅") && sp->unitName(QStringLiteral("phase-weaver::GenericCrafter")) == QStringLiteral("相织布编织器");
-            report += QStringLiteral("CHECK mindustry official-zh serpulo=%1/17 erekir=%2/12 phaseFabric=%3 unit=%4 \n").arg(sp->localizedCount()).arg(ep->localizedCount()).arg(sp->info(QStringLiteral("phaseFabric")).zh, sp->unitName(QStringLiteral("phase-weaver::GenericCrafter")));
+                && sp->localizedCount() == 53 && ep->localizedCount() == 23 && sp->info(QStringLiteral("phaseFabric")).zh == QStringLiteral("相织布") && ep->info(QStringLiteral("silicon")).zh == QStringLiteral("硅") && sp->unitName(QStringLiteral("phase-weaver::GenericCrafter")) == QStringLiteral("相织布编织器")
+                && sp->countCategory(CatUnit) == 35 && ep->countCategory(CatUnit) == 9 && sp->category.value(QStringLiteral("unit-dagger")) == CatUnit && sp->info(QStringLiteral("unit-dagger")).zh == QStringLiteral("尖刀") && sp->unitName(QStringLiteral("ground-factory::dagger")) == QStringLiteral("陆军工厂－尖刀")
+                && sp->recipes.count("ground-factory::dagger") && sp->recipes.count("additive-reconstructor::dagger-to-mace") && sp->recipes.count("tetrative-reconstructor::vela-to-corvus") && ep->recipes.count("prime-refabricator::locus-to-precept")
+                && !sp->recipes.count("tank-fabricator::stell") && !ep->recipes.count("ground-factory::dagger");
+            report += QStringLiteral("CHECK mindustry official-zh serpulo=%1/53 erekir=%2/23 phaseFabric=%3 unit=%4 \n").arg(sp->localizedCount()).arg(ep->localizedCount()).arg(sp->info(QStringLiteral("phaseFabric")).zh, sp->unitName(QStringLiteral("phase-weaver::GenericCrafter")));
+            report += QStringLiteral("CHECK mindustry combat-units serpulo=%1 erekir=%2 dagger=%3 daggerZh=%4 producer=%5 ok\n").arg(sp->countCategory(CatUnit)).arg(ep->countCategory(CatUnit)).arg(sp->unitName(QStringLiteral("ground-factory::dagger"))).arg(sp->info(QStringLiteral("unit-dagger")).zh).arg(sp->recipes.at("ground-factory::dagger").output.at("unit-dagger"));
             report += QStringLiteral("CHECK mindustry serpulo=%1u/%2i erekir=%3u/%4i splitOk=%5\n").arg(uint(sp->recipes.size())).arg(sp->items.size()).arg(uint(ep->recipes.size())).arg(ep->items.size()).arg(planetOk ? QStringLiteral("yes") : QStringLiteral("NO"));
             if (!planetOk) ok = false;
         }

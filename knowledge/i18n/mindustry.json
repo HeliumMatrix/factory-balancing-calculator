@@ -94,6 +94,194 @@
   "sporePod": {
    "zh": "孢子荚",
    "source_key": "item.spore-pod.name"
+  },
+  "unit-dagger": {
+   "zh": "尖刀",
+   "source_key": "unit.dagger.name"
+  },
+  "unit-crawler": {
+   "zh": "爬虫",
+   "source_key": "unit.crawler.name"
+  },
+  "unit-nova": {
+   "zh": "新星",
+   "source_key": "unit.nova.name"
+  },
+  "unit-flare": {
+   "zh": "星辉",
+   "source_key": "unit.flare.name"
+  },
+  "unit-mono": {
+   "zh": "独影",
+   "source_key": "unit.mono.name"
+  },
+  "unit-risso": {
+   "zh": "梭鱼",
+   "source_key": "unit.risso.name"
+  },
+  "unit-retusa": {
+   "zh": "潜螺",
+   "source_key": "unit.retusa.name"
+  },
+  "unit-pulsar": {
+   "zh": "恒星",
+   "source_key": "unit.pulsar.name"
+  },
+  "unit-mace": {
+   "zh": "战锤",
+   "source_key": "unit.mace.name"
+  },
+  "unit-atrax": {
+   "zh": "毒蛛",
+   "source_key": "unit.atrax.name"
+  },
+  "unit-horizon": {
+   "zh": "天垠",
+   "source_key": "unit.horizon.name"
+  },
+  "unit-poly": {
+   "zh": "幻型",
+   "source_key": "unit.poly.name"
+  },
+  "unit-minke": {
+   "zh": "飞鲨",
+   "source_key": "unit.minke.name"
+  },
+  "unit-oxynoe": {
+   "zh": "电鳗",
+   "source_key": "unit.oxynoe.name"
+  },
+  "unit-zenith": {
+   "zh": "苍穹",
+   "source_key": "unit.zenith.name"
+  },
+  "unit-fortress": {
+   "zh": "堡垒",
+   "source_key": "unit.fortress.name"
+  },
+  "unit-mega": {
+   "zh": "巨像",
+   "source_key": "unit.mega.name"
+  },
+  "unit-bryde": {
+   "zh": "戟鲸",
+   "source_key": "unit.bryde.name"
+  },
+  "unit-quasar": {
+   "zh": "耀星",
+   "source_key": "unit.quasar.name"
+  },
+  "unit-spiroct": {
+   "zh": "血蛭",
+   "source_key": "unit.spiroct.name"
+  },
+  "unit-cyerce": {
+   "zh": "江豚",
+   "source_key": "unit.cyerce.name"
+  },
+  "liquid-cryofluid": {
+   "zh": "冷冻液",
+   "source_key": "liquid.cryofluid.name"
+  },
+  "unit-antumbra": {
+   "zh": "月影",
+   "source_key": "unit.antumbra.name"
+  },
+  "unit-arkyid": {
+   "zh": "毒蛊",
+   "source_key": "unit.arkyid.name"
+  },
+  "unit-scepter": {
+   "zh": "权杖",
+   "source_key": "unit.scepter.name"
+  },
+  "unit-sei": {
+   "zh": "蛟龙",
+   "source_key": "unit.sei.name"
+  },
+  "unit-quad": {
+   "zh": "雷霆",
+   "source_key": "unit.quad.name"
+  },
+  "unit-vela": {
+   "zh": "灾星",
+   "source_key": "unit.vela.name"
+  },
+  "unit-aegires": {
+   "zh": "玄武",
+   "source_key": "unit.aegires.name"
+  },
+  "unit-eclipse": {
+   "zh": "日蚀",
+   "source_key": "unit.eclipse.name"
+  },
+  "unit-toxopid": {
+   "zh": "天蝎",
+   "source_key": "unit.toxopid.name"
+  },
+  "unit-reign": {
+   "zh": "王座",
+   "source_key": "unit.reign.name"
+  },
+  "unit-omura": {
+   "zh": "海神",
+   "source_key": "unit.omura.name"
+  },
+  "unit-oct": {
+   "zh": "要塞",
+   "source_key": "unit.oct.name"
+  },
+  "unit-corvus": {
+   "zh": "死星",
+   "source_key": "unit.corvus.name"
+  },
+  "unit-navanax": {
+   "zh": "龙王",
+   "source_key": "unit.navanax.name"
+  },
+  "unit-stell": {
+   "zh": "围护",
+   "source_key": "unit.stell.name"
+  },
+  "unit-elude": {
+   "zh": "挣脱",
+   "source_key": "unit.elude.name"
+  },
+  "unit-merui": {
+   "zh": "天守",
+   "source_key": "unit.merui.name"
+  },
+  "liquid-hydrogen": {
+   "zh": "氢气",
+   "source_key": "liquid.hydrogen.name"
+  },
+  "unit-locus": {
+   "zh": "循迹",
+   "source_key": "unit.locus.name"
+  },
+  "unit-avert": {
+   "zh": "遮蔽",
+   "source_key": "unit.avert.name"
+  },
+  "unit-cleroi": {
+   "zh": "天赐",
+   "source_key": "unit.cleroi.name"
+  },
+  "liquid-nitrogen": {
+   "zh": "氮气",
+   "source_key": "liquid.nitrogen.name"
+  },
+  "unit-precept": {
+   "zh": "准绳",
+   "source_key": "unit.precept.name"
+  },
+  "unit-anthicus": {
+   "zh": "天灾",
+   "source_key": "unit.anthicus.name"
+  },
+  "unit-obviate": {
+   "zh": "消散",
+   "source_key": "unit.obviate.name"
   }
  },
  "buildings": {
@@ -168,6 +356,62 @@
   "cultivator": {
    "zh": "培养机",
    "source_key": "block.cultivator.name"
+  },
+  "ground-factory": {
+   "zh": "陆军工厂",
+   "source_key": "block.ground-factory.name"
+  },
+  "air-factory": {
+   "zh": "空军工厂",
+   "source_key": "block.air-factory.name"
+  },
+  "naval-factory": {
+   "zh": "海军工厂",
+   "source_key": "block.naval-factory.name"
+  },
+  "additive-reconstructor": {
+   "zh": "数增级单位重构工厂",
+   "source_key": "block.additive-reconstructor.name"
+  },
+  "multiplicative-reconstructor": {
+   "zh": "倍乘级单位重构工厂",
+   "source_key": "block.multiplicative-reconstructor.name"
+  },
+  "exponential-reconstructor": {
+   "zh": "多幂级单位重构工厂",
+   "source_key": "block.exponential-reconstructor.name"
+  },
+  "tetrative-reconstructor": {
+   "zh": "无量级单位重构工厂",
+   "source_key": "block.tetrative-reconstructor.name"
+  },
+  "tank-fabricator": {
+   "zh": "坦克制造厂",
+   "source_key": "block.tank-fabricator.name"
+  },
+  "ship-fabricator": {
+   "zh": "飞船制造厂",
+   "source_key": "block.ship-fabricator.name"
+  },
+  "mech-fabricator": {
+   "zh": "机甲制造厂",
+   "source_key": "block.mech-fabricator.name"
+  },
+  "tank-refabricator": {
+   "zh": "坦克重构厂",
+   "source_key": "block.tank-refabricator.name"
+  },
+  "ship-refabricator": {
+   "zh": "飞船重构厂",
+   "source_key": "block.ship-refabricator.name"
+  },
+  "mech-refabricator": {
+   "zh": "机甲重构厂",
+   "source_key": "block.mech-refabricator.name"
+  },
+  "prime-refabricator": {
+   "zh": "高级再重构工厂",
+   "source_key": "block.prime-refabricator.name"
   }
  },
  "units": {
@@ -242,6 +486,226 @@
   "cultivator::AttributeCrafter": {
    "zh": "培养机",
    "source_key": "block.cultivator.name"
+  },
+  "ground-factory::dagger": {
+   "zh": "陆军工厂－尖刀",
+   "source_key": "block.ground-factory.name + unit.dagger.name",
+   "unit_name": "尖刀"
+  },
+  "ground-factory::crawler": {
+   "zh": "陆军工厂－爬虫",
+   "source_key": "block.ground-factory.name + unit.crawler.name",
+   "unit_name": "爬虫"
+  },
+  "ground-factory::nova": {
+   "zh": "陆军工厂－新星",
+   "source_key": "block.ground-factory.name + unit.nova.name",
+   "unit_name": "新星"
+  },
+  "air-factory::flare": {
+   "zh": "空军工厂－星辉",
+   "source_key": "block.air-factory.name + unit.flare.name",
+   "unit_name": "星辉"
+  },
+  "air-factory::mono": {
+   "zh": "空军工厂－独影",
+   "source_key": "block.air-factory.name + unit.mono.name",
+   "unit_name": "独影"
+  },
+  "naval-factory::risso": {
+   "zh": "海军工厂－梭鱼",
+   "source_key": "block.naval-factory.name + unit.risso.name",
+   "unit_name": "梭鱼"
+  },
+  "naval-factory::retusa": {
+   "zh": "海军工厂－潜螺",
+   "source_key": "block.naval-factory.name + unit.retusa.name",
+   "unit_name": "潜螺"
+  },
+  "additive-reconstructor::nova-to-pulsar": {
+   "zh": "数增级单位重构工厂－恒星",
+   "source_key": "block.additive-reconstructor.name + unit.pulsar.name",
+   "unit_name": "恒星"
+  },
+  "additive-reconstructor::dagger-to-mace": {
+   "zh": "数增级单位重构工厂－战锤",
+   "source_key": "block.additive-reconstructor.name + unit.mace.name",
+   "unit_name": "战锤"
+  },
+  "additive-reconstructor::crawler-to-atrax": {
+   "zh": "数增级单位重构工厂－毒蛛",
+   "source_key": "block.additive-reconstructor.name + unit.atrax.name",
+   "unit_name": "毒蛛"
+  },
+  "additive-reconstructor::flare-to-horizon": {
+   "zh": "数增级单位重构工厂－天垠",
+   "source_key": "block.additive-reconstructor.name + unit.horizon.name",
+   "unit_name": "天垠"
+  },
+  "additive-reconstructor::mono-to-poly": {
+   "zh": "数增级单位重构工厂－幻型",
+   "source_key": "block.additive-reconstructor.name + unit.poly.name",
+   "unit_name": "幻型"
+  },
+  "additive-reconstructor::risso-to-minke": {
+   "zh": "数增级单位重构工厂－飞鲨",
+   "source_key": "block.additive-reconstructor.name + unit.minke.name",
+   "unit_name": "飞鲨"
+  },
+  "additive-reconstructor::retusa-to-oxynoe": {
+   "zh": "数增级单位重构工厂－电鳗",
+   "source_key": "block.additive-reconstructor.name + unit.oxynoe.name",
+   "unit_name": "电鳗"
+  },
+  "multiplicative-reconstructor::horizon-to-zenith": {
+   "zh": "倍乘级单位重构工厂－苍穹",
+   "source_key": "block.multiplicative-reconstructor.name + unit.zenith.name",
+   "unit_name": "苍穹"
+  },
+  "multiplicative-reconstructor::mace-to-fortress": {
+   "zh": "倍乘级单位重构工厂－堡垒",
+   "source_key": "block.multiplicative-reconstructor.name + unit.fortress.name",
+   "unit_name": "堡垒"
+  },
+  "multiplicative-reconstructor::poly-to-mega": {
+   "zh": "倍乘级单位重构工厂－巨像",
+   "source_key": "block.multiplicative-reconstructor.name + unit.mega.name",
+   "unit_name": "巨像"
+  },
+  "multiplicative-reconstructor::minke-to-bryde": {
+   "zh": "倍乘级单位重构工厂－戟鲸",
+   "source_key": "block.multiplicative-reconstructor.name + unit.bryde.name",
+   "unit_name": "戟鲸"
+  },
+  "multiplicative-reconstructor::pulsar-to-quasar": {
+   "zh": "倍乘级单位重构工厂－耀星",
+   "source_key": "block.multiplicative-reconstructor.name + unit.quasar.name",
+   "unit_name": "耀星"
+  },
+  "multiplicative-reconstructor::atrax-to-spiroct": {
+   "zh": "倍乘级单位重构工厂－血蛭",
+   "source_key": "block.multiplicative-reconstructor.name + unit.spiroct.name",
+   "unit_name": "血蛭"
+  },
+  "multiplicative-reconstructor::oxynoe-to-cyerce": {
+   "zh": "倍乘级单位重构工厂－江豚",
+   "source_key": "block.multiplicative-reconstructor.name + unit.cyerce.name",
+   "unit_name": "江豚"
+  },
+  "exponential-reconstructor::zenith-to-antumbra": {
+   "zh": "多幂级单位重构工厂－月影",
+   "source_key": "block.exponential-reconstructor.name + unit.antumbra.name",
+   "unit_name": "月影"
+  },
+  "exponential-reconstructor::spiroct-to-arkyid": {
+   "zh": "多幂级单位重构工厂－毒蛊",
+   "source_key": "block.exponential-reconstructor.name + unit.arkyid.name",
+   "unit_name": "毒蛊"
+  },
+  "exponential-reconstructor::fortress-to-scepter": {
+   "zh": "多幂级单位重构工厂－权杖",
+   "source_key": "block.exponential-reconstructor.name + unit.scepter.name",
+   "unit_name": "权杖"
+  },
+  "exponential-reconstructor::bryde-to-sei": {
+   "zh": "多幂级单位重构工厂－蛟龙",
+   "source_key": "block.exponential-reconstructor.name + unit.sei.name",
+   "unit_name": "蛟龙"
+  },
+  "exponential-reconstructor::mega-to-quad": {
+   "zh": "多幂级单位重构工厂－雷霆",
+   "source_key": "block.exponential-reconstructor.name + unit.quad.name",
+   "unit_name": "雷霆"
+  },
+  "exponential-reconstructor::quasar-to-vela": {
+   "zh": "多幂级单位重构工厂－灾星",
+   "source_key": "block.exponential-reconstructor.name + unit.vela.name",
+   "unit_name": "灾星"
+  },
+  "exponential-reconstructor::cyerce-to-aegires": {
+   "zh": "多幂级单位重构工厂－玄武",
+   "source_key": "block.exponential-reconstructor.name + unit.aegires.name",
+   "unit_name": "玄武"
+  },
+  "tetrative-reconstructor::antumbra-to-eclipse": {
+   "zh": "无量级单位重构工厂－日蚀",
+   "source_key": "block.tetrative-reconstructor.name + unit.eclipse.name",
+   "unit_name": "日蚀"
+  },
+  "tetrative-reconstructor::arkyid-to-toxopid": {
+   "zh": "无量级单位重构工厂－天蝎",
+   "source_key": "block.tetrative-reconstructor.name + unit.toxopid.name",
+   "unit_name": "天蝎"
+  },
+  "tetrative-reconstructor::scepter-to-reign": {
+   "zh": "无量级单位重构工厂－王座",
+   "source_key": "block.tetrative-reconstructor.name + unit.reign.name",
+   "unit_name": "王座"
+  },
+  "tetrative-reconstructor::sei-to-omura": {
+   "zh": "无量级单位重构工厂－海神",
+   "source_key": "block.tetrative-reconstructor.name + unit.omura.name",
+   "unit_name": "海神"
+  },
+  "tetrative-reconstructor::quad-to-oct": {
+   "zh": "无量级单位重构工厂－要塞",
+   "source_key": "block.tetrative-reconstructor.name + unit.oct.name",
+   "unit_name": "要塞"
+  },
+  "tetrative-reconstructor::vela-to-corvus": {
+   "zh": "无量级单位重构工厂－死星",
+   "source_key": "block.tetrative-reconstructor.name + unit.corvus.name",
+   "unit_name": "死星"
+  },
+  "tetrative-reconstructor::aegires-to-navanax": {
+   "zh": "无量级单位重构工厂－龙王",
+   "source_key": "block.tetrative-reconstructor.name + unit.navanax.name",
+   "unit_name": "龙王"
+  },
+  "tank-fabricator::stell": {
+   "zh": "坦克制造厂－围护",
+   "source_key": "block.tank-fabricator.name + unit.stell.name",
+   "unit_name": "围护"
+  },
+  "ship-fabricator::elude": {
+   "zh": "飞船制造厂－挣脱",
+   "source_key": "block.ship-fabricator.name + unit.elude.name",
+   "unit_name": "挣脱"
+  },
+  "mech-fabricator::merui": {
+   "zh": "机甲制造厂－天守",
+   "source_key": "block.mech-fabricator.name + unit.merui.name",
+   "unit_name": "天守"
+  },
+  "tank-refabricator::stell-to-locus": {
+   "zh": "坦克重构厂－循迹",
+   "source_key": "block.tank-refabricator.name + unit.locus.name",
+   "unit_name": "循迹"
+  },
+  "ship-refabricator::elude-to-avert": {
+   "zh": "飞船重构厂－遮蔽",
+   "source_key": "block.ship-refabricator.name + unit.avert.name",
+   "unit_name": "遮蔽"
+  },
+  "mech-refabricator::merui-to-cleroi": {
+   "zh": "机甲重构厂－天赐",
+   "source_key": "block.mech-refabricator.name + unit.cleroi.name",
+   "unit_name": "天赐"
+  },
+  "prime-refabricator::locus-to-precept": {
+   "zh": "高级再重构工厂－准绳",
+   "source_key": "block.prime-refabricator.name + unit.precept.name",
+   "unit_name": "准绳"
+  },
+  "prime-refabricator::cleroi-to-anthicus": {
+   "zh": "高级再重构工厂－天灾",
+   "source_key": "block.prime-refabricator.name + unit.anthicus.name",
+   "unit_name": "天灾"
+  },
+  "prime-refabricator::avert-to-obviate": {
+   "zh": "高级再重构工厂－消散",
+   "source_key": "block.prime-refabricator.name + unit.obviate.name",
+   "unit_name": "消散"
   }
  }
 }

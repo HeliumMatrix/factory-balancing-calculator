@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第十五轮（v0.53，用户需求：Mindustry RTS 战斗单位）**：mindustry 数据扩为69物品/32建筑/62单元，新增44战斗单位（Serpulo35+Erekir9）由工厂/重构厂多级配方产出，官方中文名69/69 + 真实单位图标44个；新增 CatUnit 战斗单位分类/筛选胶囊。selftest PASS（T2 战锤×10 自动展开重构厂+尖刀工厂）、check_packs OK、旧Python113 OK、UI几何审计0。UnitAssembler载荷组合单位及额外新版单位暂未纳入。详见 cpp/README.md v0.53。
+>
 > **2026-12-26 第十四轮（v0.52，新反馈目标 round 4）**：配方书树图标也懒加载（展开/筛选可见时按需解码）；DSP 首屏 172 中仅解码129，自检 BOOK initialTreeIcons=129 lazyOk=yes；默认构建重建，CTest 2/2 passed。卡死根因仍未完全复现，继续挂账。
 >
 > **2026-12-26 第十三轮（v0.51，用户追问两条横线）**：定位为 Qt QTabBar 默认 base line（主游戏页签条间隙 + 内层明细/桑基页签条），非设计元素。主题加 qproperty-drawBase:0，内层 tabBar setDrawBase(false)+setExpanding(false)；默认构建重建，CTest 2/2 passed。真实窗口只读截图仍 WINDOW_CHANGED，已关闭本次自启验证窗口。

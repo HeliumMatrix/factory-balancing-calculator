@@ -34,6 +34,120 @@ EREKIR_BUILDINGS = {
     'surge-crucible', 'phase-synthesizer', 'heat-reactor',
 }
 
+UNITS_SRC = os.path.join(ROOT, 'data', '_dl', 'mindustry_blocks_units.java')
+SERULO_UNIT_PLANTS = {
+    'ground-factory', 'air-factory', 'naval-factory', 'additive-reconstructor',
+    'multiplicative-reconstructor', 'exponential-reconstructor', 'tetrative-reconstructor',
+}
+EREKIR_UNIT_PLANTS = {
+    'tank-fabricator', 'ship-fabricator', 'mech-fabricator', 'tank-refabricator',
+    'ship-refabricator', 'mech-refabricator', 'prime-refabricator',
+}
+UNIT_PLAN_RE = re.compile(r'new\s+UnitPlan\(UnitTypes\.(\w+),\s*([^,]+),\s*with\(([^)]*)\)\)')
+UPGRADE_RE = re.compile(r'new\s+UnitType\[\]\{UnitTypes\.(\w+),\s*UnitTypes\.(\w+)\}')
+CONSTRUCT_TIME = re.compile(r'constructTime\s*=\s*([^;]+);')
+CONSUME_ITEMS = re.compile(r'consumeItems\(with\(([^)]*)\)\)')
+CONSUME_LIQUID = re.compile(r'consumeLiquid\(Liquids\.(\w+),\s*([^)]+)\)')
+
+
+def num(expr):
+    """Evaluate simple Mindustry numeric expressions such as '60f * 35f' or '3f / 60f'."""
+    s = re.sub(r'[fFdD]', '', str(expr)).strip()
+    if not re.fullmatch(r'[0-9+\-*/().\s]+', s):
+        raise ValueError('unsupported numeric expression: ' + str(expr))
+    return float(eval(s, {'__builtins__': {}}, {}))
+
+
+def extract_combat_units(items):
+    """Add RTS combat units produced by UnitFactory / Reconstructor as craftable outputs.
+
+    - UnitFactory UnitPlan(unit, ticks, with(items...)): units/min = 3600 / ticks; item inputs = cost × units/min.
+    - Reconstructor upgrades lower unit -> higher unit over constructTime; one lower unit + listed items per upgrade.
+      consumeLiquid is a continuous per-second rate (×60 per minute). Item-stack walls / UnitAssembler payload plans
+      are intentionally not included yet (would need block payload semantics).
+    """
+    src = open(UNITS_SRC, encoding='utf-8', errors='replace').read()
+    out = []
+    for m in BLOCK_RE.finditer(src):
+        cls, bid, body = m.group(1), m.group(2), m.group(3)
+        if bid in SERULO_UNIT_PLANTS:
+            planet = 'serpulo'
+        elif bid in EREKIR_UNIT_PLANTS:
+            planet = 'erekir'
+        else:
+            continue
+        req = REQ.search(body)
+        cost = pairs(req.group(2)) if req else {}
+        for k in list(cost):
+            items.setdefault(k, {'en': pretty(k), 'zh': None})
+        pw = POWER.search(body)
+        power = -num(pw.group(1)) if pw else 0.0
+        if cls == 'UnitFactory':
+            for pm in UNIT_PLAN_RE.finditer(body):
+                unit, ticks, reqs = pm.group(1), num(pm.group(2)), pm.group(3)
+                if ticks <= 0:
+                    continue
+                per_min = 3600.0 / ticks
+                costs = pairs(reqs)
+                uid = 'unit-' + unit
+                items.setdefault(uid, {'en': pretty(unit), 'zh': None})
+                ins = {k: round(v * per_min, 4) for k, v in costs.items()}
+                out.append({
+                    'id': '%s::%s' % (bid, unit),
+                    'building': bid,
+                    'label_zh': '%s - %s' % (pretty(bid), pretty(unit)),
+                    'label_en': '%s - %s' % (pretty(bid), pretty(unit)),
+                    'input': ins,
+                    'output': {uid: round(per_min, 4)},
+                    'construction': cost,
+                    'power': power,
+                    'rate_per_min': round(per_min, 4),
+                    'planet': planet,
+                    'output_unit': unit,
+                    'combat_unit': True,
+                })
+        elif cls == 'Reconstructor':
+            ct = CONSTRUCT_TIME.search(body)
+            if not ct:
+                continue
+            per_min = 3600.0 / num(ct.group(1))
+            item_cost = {}
+            for mm in CONSUME_ITEMS.finditer(body):
+                for k, v in pairs(mm.group(1)).items():
+                    item_cost[k] = item_cost.get(k, 0.0) + v
+            liquid_rate = {}
+            for mm in CONSUME_LIQUID.finditer(body):
+                lk = 'liquid-' + mm.group(1)
+                liquid_rate[lk] = liquid_rate.get(lk, 0.0) + num(mm.group(2)) * 60.0
+                items.setdefault(lk, {'en': pretty(lk), 'zh': None})
+            for um in UPGRADE_RE.finditer(body):
+                lower, higher = um.group(1), um.group(2)
+                low_id, high_id = 'unit-' + lower, 'unit-' + higher
+                items.setdefault(low_id, {'en': pretty(lower), 'zh': None})
+                items.setdefault(high_id, {'en': pretty(higher), 'zh': None})
+                ins = {low_id: round(per_min, 4)}
+                for k, v in item_cost.items():
+                    ins[k] = round(v * per_min, 4)
+                for k, v in liquid_rate.items():
+                    ins[k] = round(v, 4)
+                out.append({
+                    'id': '%s::%s-to-%s' % (bid, lower, higher),
+                    'building': bid,
+                    'label_zh': '%s - %s' % (pretty(bid), pretty(higher)),
+                    'label_en': '%s - %s' % (pretty(bid), pretty(higher)),
+                    'input': ins,
+                    'output': {high_id: round(per_min, 4)},
+                    'construction': cost,
+                    'power': power,
+                    'rate_per_min': round(per_min, 4),
+                    'planet': planet,
+                    'input_unit': lower,
+                    'output_unit': higher,
+                    'combat_unit': True,
+                })
+    return out
+
+
 
 def pairs(text):
     return {m.group(1): float(m.group(2)) for m in PAIR.finditer(text or '')}
@@ -83,6 +197,8 @@ def main():
             'rate_per_min': per_sec * 60,
             'planet': 'erekir' if bid in EREKIR_BUILDINGS else 'serpulo',
         })
+    combat_units = extract_combat_units(items)
+    units.extend(combat_units)
     pack = {
         'key': 'mindustry',
         'title': 'Mindustry 像素工厂',
@@ -91,7 +207,8 @@ def main():
         'notes': ['数据来自开源仓库 Blocks.java（GPLv3），英文名',
                   '速率按 60 tick = 1 秒换算',
                   '液体输入按每秒速率 ×60 计入（液体名以 liquid- 开头）',
-                  '按 Blocks.java 的 crafting / crafting - erekir 分组标注 planet：serpulo 或 erekir，两星球不再混算'],
+                  '按 Blocks.java 的 crafting / crafting - erekir 分组标注 planet：serpulo 或 erekir，两星球不再混算',
+                  '战斗单位来自同一上游 Blocks.java 的 UnitFactory UnitPlan 与 Reconstructor upgrades（快照 data/_dl/mindustry_blocks_units.java，sha256 d7d0b7d5dc3b543b…）：建造厂按单位建造时间与单件物料成本折算每分产出；重构厂每次升级消耗 1 个下级单位 + 列表物品 + 连续冷却液；不含 UnitAssembler 的墙体/载荷组合单位'],
         'items': items,
         'buildings': {u['building']: {'zh': u['label_zh']} for u in units},
         'units': units,

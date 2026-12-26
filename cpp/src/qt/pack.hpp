@@ -24,7 +24,7 @@
 // Categories are a guidance heuristic, not official game data:
 // Final = stage targets (explicit list) or outputs not consumed as an input; Intermediate = consumed or known unfinished-chain intermediates;
 // Natural = raw resources/natural blocks; Machine = placeable buildings/machines; NoRecipe = neither produced nor consumed.
-enum ItemCategory { CatFinal = 0, CatIntermediate = 1, CatNatural = 2, CatNoRecipe = 3, CatMachine = 4, CatSpecial = 5 };
+enum ItemCategory { CatFinal = 0, CatIntermediate = 1, CatNatural = 2, CatNoRecipe = 3, CatMachine = 4, CatSpecial = 5, CatUnit = 6 };
 
 struct ItemInfo {
     QString id, zh, en;
@@ -128,6 +128,8 @@ struct PackData {
         case CatSpecial:
             if (dsp) return QStringLiteral("特殊获取（黑雾矩阵，不可合成）");
             return QStringLiteral("特殊获取（不可合成）");
+        case CatUnit:
+            return QStringLiteral("战斗单位（RTS 作战单位）");
         default:
             return QStringLiteral("暂无配方");
         }
@@ -151,6 +153,7 @@ inline QString fbcCategoryTitle(int cat, bool rawIsInput) {
     if (cat == CatNatural) return QStringLiteral("自然资源");
     if (cat == CatMachine) return QStringLiteral("建筑与机器");
     if (cat == CatSpecial) return QStringLiteral("特殊获取（不可合成）");
+    if (cat == CatUnit) return QStringLiteral("战斗单位");
     return QStringLiteral("暂无配方");
 }
 
@@ -453,6 +456,7 @@ inline bool fbcLoadPack(const QString& root, const QString& key, PackData& pack,
         int cat;
         const QString display = it.value().primary();
         if (it.value().categoryOverride >= 0) cat = it.value().categoryOverride;   // explicit per-game category wins over heuristics
+        else if (pack.key == QStringLiteral("mindustry") && id.startsWith(QStringLiteral("unit-"))) cat = CatUnit;   // RTS combat units produced by UnitFactory / Reconstructor
         else if (fbcIsStageTarget(pack.key, id)) cat = CatFinal;
         else if (pack.key == QStringLiteral("dsp") && id == QStringLiteral("5201")) cat = CatSpecial;  // Dark Fog matrix: no producer in data, special/non-craftable
         else if (pack.key == QStringLiteral("mindustry") && fbcIsMindustryNatural(id)) cat = CatNatural;
