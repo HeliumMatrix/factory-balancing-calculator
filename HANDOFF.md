@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第十七轮（v0.55，新反馈目标 round 6）**：获准 CUA 对默认 v0.54 真实窗口做交互：打开 FOUNDRY 配方书→切图标网格(2.5s)→开多选模式(1.8s)，无障碍树显示正常更新、无卡死；随后关闭对话框/主窗，无残留。卡死根因仍未完全证明，继续压力测试。语言切换/其余汉化仍挂账。
+>
 > **2026-12-26 第十六轮（v0.54，新反馈目标 round 5）**：目标多选落地：RecipeBook 多选模式复选框（列表/网格同步），PackPage 多目标共同增量+24px小图标标签可移除，核心多目标规划/摘要/会话持久化 targets。自检 MULTI target ... result=ok，默认构建重建 selftest PASS。限制：各目标当前共用同一数量，未做逐目标数量；语言切换仍待做。
 >
 > **2026-12-26 第十五轮（v0.53，用户需求：Mindustry RTS 战斗单位）**：mindustry 数据扩为69物品/32建筑/62单元，新增44战斗单位（Serpulo35+Erekir9）由工厂/重构厂多级配方产出，官方中文名69/69 + 真实单位图标44个；新增 CatUnit 战斗单位分类/筛选胶囊。selftest PASS（T2 战锤×10 自动展开重构厂+尖刀工厂）、check_packs OK、旧Python113 OK、UI几何审计0。UnitAssembler载荷组合单位及额外新版单位暂未纳入。详见 cpp/README.md v0.53。
