@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 收尾（v0.62，新反馈目标完成）**：最终验证 ctest 2/2 passed、旧Python113 OK、ui_smoke --quick screens=10 geometry=46。六项反馈及额外战斗单位需求已落地；英文仍为 Preview，其他游戏翻译/逐目标数量/更多压测为后续非阻断项。详见 cpp/README.md v0.62。
+>
 > **2026-12-26 第二十三轮（v0.61，新反馈目标 round 15）**：主题标题说明/按钮、分组说明、快捷键动作名与解释英文预览；英文设置外观/快捷键/关于多缩放审计 ISSUES0，selftest PASS。剩余 Preview：操作方式提示、关于长文、部分tooltip、获取提示、其他游戏汉化。提交 v0.61。
 >
 > **2026-12-26 第二十二轮（v0.60，新反馈目标 round 14）**：设置英文预览（标题/三页签/缩放/预览/分组/底部按钮）；按英文审计修复4处裁切；PreferencesDialog 高度上限+外观页QScrollArea，100/125/160英文审计 ISSUES0，selftest PASS。主题卡与快捷键行/关于正文仍中文 Preview。提交 v0.60。
