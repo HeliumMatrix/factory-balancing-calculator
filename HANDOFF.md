@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第六轮（v0.44，goal round 4）**：快捷键设置增加逐行实时状态（已启用/已禁用/冲突：不生效 + tooltip 指明冲突对象）；恢复默认同时标记配方书视图回列表。selftest 新增实时状态断言并通过；prefs tab1 多缩放审计0问题；ui_smoke --quick PASS screens=10 geometry=46。提交 v0.44。
+>
 > **2026-12-26 第五轮（v0.43，goal round 3）**：新增测试态 `--audit-target/--audit-qty/--audit-expand`；审计 12 组重负载方案（DSP 白糖×100/×1000 及多游戏多缩放）主窗口裁切均 ISSUES 0；结果表长单元格补全悬浮全文 tooltip（完整产线名/ID/层级、完整投入产出、建材全名）。`ui_smoke.py --quick` → screens=10 geometry=46 全 PASS，临时构建 selftest PASS。提交 v0.43。
 >
 > **2026-12-26 第四轮（v0.42，goal round 2）**：对话框裁切审计落地（`--ui-dialog book|prefs [--ui-dialog-tab N]`）。修复设置外观页缩放说明被压成一行（minHeight S42）以及预览文字被挤到4px（minHeight S58/Expanding）；图标网格按最长名称换行动态计算 gridSize。ui_smoke 设置 FBC_ROOT 后完整矩阵 PASS：screens=16 geometry=41（含14项对话框），临时构建 selftest PASS。待办同下；默认构建仍被运行窗口占用。

@@ -340,6 +340,14 @@ cmake --build cpp/build/mingw
 - **冒烟矩阵**：`ui_smoke.py` 的几何/对话框审计新增 5 项重负载 plan 状态；本轮 `--quick` 结果 **UI_SMOKE PASS screens=10 geometry=46**；临时构建 `D:/tmp/fbc_build_r1` 离屏 selftest 退出0/SELFTEST PASS。
 - **说明**：默认构建仍被审批后运行中的真实窗口占用；未发送窗口输入。表格长文本目前通过 tooltip 与复制摘要保证可读，未做逐行自动换行增高。
 
+### v0.44 快捷键逐行状态反馈与恢复默认补全（2026-12-26，goal round 4）
+
+- **快捷键冲突可见化**：`PreferencesDialog` 快捷键与操作页每个 QKeySequenceEdit 右侧新增状态列（`keyStatus_<id>`），随 `keySequenceChanged` 实时刷新：绿色「已启用」、灰色「已禁用」（清空/×）、琥珀色「冲突：不生效」；冲突项 tooltip 指明与前面哪项共用组合键，与 `rebuildShortcuts()` 的“先到先得”规则一致。空键 tooltip 说明不会触发。
+- **恢复默认补全**：设置窗口「恢复默认」现在同时标记重置配方书视图偏好；点「应用」后除主题/缩放/合并页签/快捷键外，`recipeBookView` 也恢复默认列表视图。
+- **自检增强**：在设置对话框中实际改写 `key_summary.copy` 为 Ctrl+F → 断言状态含“冲突”；清空 → 断言“禁用”；恢复 Ctrl+Shift+C → “已启用”。新增 `SHORTCUTS live row status: enabled=yes conflictWarn=yes disabledWarn=yes result=ok`。
+- **验证**：临时构建 `D:/tmp/fbc_build_r1` 重编通过；离屏 selftest 退出0、SELFTEST PASS（新断言与全部旧断言保持）；快捷键设置页 100%浅/100%深/125%深/160%浅 对话框裁切审计 ISSUES 0；`ui_smoke.py --quick` → **UI_SMOKE PASS screens=10 geometry=46**。
+- **说明**：默认构建仍被先前打开的真实窗口占用；未发送真实窗口输入。旧未调用 SettingsDialog 仍保留。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

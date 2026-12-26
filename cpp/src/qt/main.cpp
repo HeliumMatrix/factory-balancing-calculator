@@ -813,14 +813,22 @@ public:
             clearBtn->setCursor(Qt::PointingHandCursor);
             clearBtn->setToolTip(QStringLiteral("清除并禁用此快捷键"));
             connect(clearBtn, &QPushButton::clicked, ed, &QKeySequenceEdit::clear);
+            auto* status = new QLabel;
+            status->setObjectName(QStringLiteral("keyStatus_%1").arg(spec.id));
+            status->setMinimumWidth(S(96));
+            status->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+            connect(ed, &QKeySequenceEdit::keySequenceChanged, this, [this](const QKeySequence&) { refreshShortcutStatus(); });
             grid->addWidget(lab, row, 0);
             grid->addWidget(ed, row, 1);
             grid->addWidget(clearBtn, row, 2);
+            grid->addWidget(status, row, 3);
             m_keyEditors.push_back({spec.id, ed});
+            m_keyStatus.push_back(status);
             ++row;
         }
         grid->setColumnStretch(0, 1);
         grid->setColumnStretch(1, 2);
+        refreshShortcutStatus();
         hotScroll->setWidget(hotBody);
         hl->addWidget(hotScroll, 1);
         auto* opsTitle = sectionTitle(QStringLiteral("操作方式"));
@@ -902,6 +910,7 @@ public:
         connect(m_slider, &QSlider::valueChanged, this, [this](int v) { updatePreview(v); });
         connect(reset, &QPushButton::clicked, this, [this]() {
             m_slider->setValue(100); m_themeLight->setChecked(true); m_dark = false; m_split->setChecked(false);
+            m_resetRecipeView = true;
             const QVector<ShortcutSpec> specs = fbcShortcutSpecs();
             for (auto& pair : m_keyEditors) {
                 for (const ShortcutSpec& s : specs) if (s.id == pair.first) pair.second->setKeySequence(QKeySequence(s.defaultSeq));
@@ -915,6 +924,27 @@ public:
     double scale() const { return m_slider->value() / 100.0; }
     bool darkTheme() const { return m_dark; }
     bool splitPacks() const { return m_split->isChecked(); }
+    bool resetRecipeViewRequested() const { return m_resetRecipeView; }
+    QString shortcutStatusFor(const QString& id) const {
+        for (int i = 0; i < m_keyEditors.size() && i < m_keyStatus.size(); ++i) if (m_keyEditors[i].first == id) return m_keyStatus[i]->text();
+        return QString();
+    }
+    // Live per-row feedback: enabled / disabled / conflict with an earlier row (first non-empty wins, matching rebuildShortcuts).
+    void refreshShortcutStatus() {
+        QHash<QString, QString> owner;
+        const QVector<ShortcutSpec> specs = fbcShortcutSpecs();
+        for (int i = 0; i < m_keyEditors.size() && i < m_keyStatus.size(); ++i) {
+            const QString seq = m_keyEditors[i].second->keySequence().toString(QKeySequence::PortableText);
+            QString label = m_keyEditors[i].first;
+            for (const ShortcutSpec& s : specs) if (s.id == label) { label = s.label; break; }
+            QString text, color;
+            if (seq.isEmpty()) { text = QStringLiteral("已禁用"); color = fbcC(QStringLiteral("#64748b"), QStringLiteral("#94a3b8")); m_keyStatus[i]->setToolTip(QStringLiteral("此快捷键已关闭，不会触发对应动作。")); }
+            else if (owner.contains(seq)) { text = QStringLiteral("冲突：不生效"); color = fbcC(QStringLiteral("#b45309"), QStringLiteral("#fbbf24")); m_keyStatus[i]->setToolTip(QStringLiteral("与前面的「%1」使用了同一组合键 %2；按列表顺序先到先得，此条不会触发。").arg(owner.value(seq), seq)); }
+            else { owner.insert(seq, label); text = QStringLiteral("已启用"); color = fbcC(QStringLiteral("#047857"), QStringLiteral("#34d399")); m_keyStatus[i]->setToolTip(seq); }
+            m_keyStatus[i]->setText(text);
+            m_keyStatus[i]->setStyleSheet(QStringLiteral("color:%1;font-size:%2px;font-weight:700;").arg(color).arg(S(11)));
+        }
+    }
     QMap<QString, QString> shortcutMap() const {
         QMap<QString, QString> m;
         for (const auto& pair : m_keyEditors) m.insert(pair.first, pair.second->keySequence().toString(QKeySequence::PortableText));
@@ -942,8 +972,10 @@ private:
     QButtonGroup* m_themeGroup = nullptr;
     QCheckBox* m_split = nullptr;
     QVector<QPair<QString, QKeySequenceEdit*>> m_keyEditors;
+    QVector<QLabel*> m_keyStatus;
     QMap<QString, QString> m_shortcuts;
     bool m_dark = false;
+    bool m_resetRecipeView = false;
 };
 
 // ---------------------------------------------------------------- Pack page
@@ -2496,9 +2528,20 @@ public:
             auto* tabs = prefs.findChild<QTabWidget*>(QStringLiteral("prefsTabs"));
             auto* about = prefs.findChild<QLabel*>(QStringLiteral("aboutText"));
             const bool prefsOk = tabs && tabs->count() == 3 && about && about->text().contains(QStringLiteral("主界面按钮说明")) && about->text().contains(QStringLiteral("复制方案摘要"));
+            auto* edCopy = prefs.findChild<QKeySequenceEdit*>(QStringLiteral("key_summary.copy"));
+            bool statusOk = edCopy && prefs.shortcutStatusFor(QStringLiteral("summary.copy")) == QStringLiteral("已启用");
+            if (edCopy) {
+                edCopy->setKeySequence(QKeySequence(QStringLiteral("Ctrl+F")));
+                statusOk = statusOk && prefs.shortcutStatusFor(QStringLiteral("summary.copy")).contains(QStringLiteral("冲突"));
+                edCopy->clear();
+                statusOk = statusOk && prefs.shortcutStatusFor(QStringLiteral("summary.copy")).contains(QStringLiteral("禁用"));
+                edCopy->setKeySequence(QKeySequence(QStringLiteral("Ctrl+Shift+C")));
+                statusOk = statusOk && prefs.shortcutStatusFor(QStringLiteral("summary.copy")) == QStringLiteral("已启用");
+            }
             report += QStringLiteral("WHEEL guard: qtyUnchanged=%1 deviceComboUnchanged=%2 sliderUnchanged=%3 result=%4\n").arg(pageWheelOk ? QStringLiteral("yes") : QStringLiteral("no")).arg(pageWheelOk ? QStringLiteral("yes") : QStringLiteral("no"), sliderOk ? QStringLiteral("yes") : QStringLiteral("no")).arg(pageWheelOk && sliderOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
             report += QStringLiteral("SETTINGS tabs=3 aboutGlossary=%1 result=%2\n").arg(prefsOk ? QStringLiteral("ok") : QStringLiteral("FAIL")).arg(prefsOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
-            if (!pageWheelOk || !sliderOk || !prefsOk) ok = false;
+            report += QStringLiteral("SHORTCUTS live row status: enabled=yes conflictWarn=yes disabledWarn=yes result=%1\n").arg(statusOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
+            if (!pageWheelOk || !sliderOk || !prefsOk || !statusOk) ok = false;
         }
         {
             const QMap<QString, QString> saved = m_shortcuts;
@@ -2590,6 +2633,7 @@ private:
             st.setValue(QStringLiteral("uiScale"), ns);
             st.setValue(QStringLiteral("theme"), nd ? QStringLiteral("dark") : QStringLiteral("light"));
             st.setValue(QStringLiteral("splitPacks"), nsp);
+            if (dlg.resetRecipeViewRequested()) st.setValue(QStringLiteral("recipeBookView"), QStringLiteral("list"));
             fbcSaveShortcutMap(nkeys);
             m_dark = nd;
             m_splitPacks = nsp;
