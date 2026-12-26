@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第十六轮（v0.54，新反馈目标 round 5）**：目标多选落地：RecipeBook 多选模式复选框（列表/网格同步），PackPage 多目标共同增量+24px小图标标签可移除，核心多目标规划/摘要/会话持久化 targets。自检 MULTI target ... result=ok，默认构建重建 selftest PASS。限制：各目标当前共用同一数量，未做逐目标数量；语言切换仍待做。
+>
 > **2026-12-26 第十五轮（v0.53，用户需求：Mindustry RTS 战斗单位）**：mindustry 数据扩为69物品/32建筑/62单元，新增44战斗单位（Serpulo35+Erekir9）由工厂/重构厂多级配方产出，官方中文名69/69 + 真实单位图标44个；新增 CatUnit 战斗单位分类/筛选胶囊。selftest PASS（T2 战锤×10 自动展开重构厂+尖刀工厂）、check_packs OK、旧Python113 OK、UI几何审计0。UnitAssembler载荷组合单位及额外新版单位暂未纳入。详见 cpp/README.md v0.53。
 >
 > **2026-12-26 第十四轮（v0.52，新反馈目标 round 4）**：配方书树图标也懒加载（展开/筛选可见时按需解码）；DSP 首屏 172 中仅解码129，自检 BOOK initialTreeIcons=129 lazyOk=yes；默认构建重建，CTest 2/2 passed。卡死根因仍未完全复现，继续挂账。

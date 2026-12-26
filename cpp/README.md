@@ -416,6 +416,14 @@ cmake --build cpp/build/mingw
 - **验证**：默认构建重建成功；`ctest` **2/2 passed**，selftest PASS，新断言 `CHECK mindustry combat-units serpulo=35 erekir=9 dagger=陆军工厂－尖刀 daggerZh=尖刀 producer=4 ok` 与 `MIND combat-unit plan target=unit-mace x10: additive-reconstructor::dagger-to-mace×2, ... ground-factory::dagger×3 ... result=ok`；`tools/check_packs.py mindustry` OK（69/32/62/57 产出/0 问题）；旧 Python 113 tests OK；Mindustry 配方书列表/图标网格与主界面几何审计 ISSUES 0。
 - **限制**：冷却液/氢/氮作为自然资源伪物品尚无可扩建产出配方（获取提示待补全），UnitAssembler 产物（如征服、颠覆等）与新版额外单位待后续；产线速率来自上游 master 快照，若与本机旧版存在差异需以游戏版本为准。
 
+### v0.54 目标产物多选模式（2026-12-26，新反馈目标 round 5）
+
+- **配方书多选**：`RecipeBookDialog` 搜索行新增「多选模式」可切换按钮；开启后列表树与图标网格物品显示复选框，两视图勾选状态双向同步；双击切换勾选，底部按钮变为「选择 N 种目标」，信息行显示已勾选数量；单选模式完全保持原行为。新构造参数支持初始已选目标/直接以多选打开。
+- **PackPage 多目标**：新增 `m_targetIds` 与 `setTargets()`；目标按钮多选时显示「已选 N 种目标」，下方用 FlowLayout 排小图标标签（24px 图标+名称，点击可移除单个目标），单选仍保持原 38px 大图标；当前数量输入作为**每种目标的共同增量**，结果标题显示「N 种目标 · 每种 ×qty」。核心 `fbc::plan` 一次传入多个 Amounts 目标并合并建筑/电力/建材/副产物，`unitDepths` 从全部目标出发排层级。
+- **摘要与持久化**：多目标摘要输出「目标（N 种）：A、B · 每种 ×qty /周期」；`PageState`/`sessionStateV1` 新增 `targets` 数组，主题缩放重建/关闭重启保留多目标（旧单 target 会话兼容），「恢复本页默认」回到单选默认目标。
+- **自检新增**：DSP 配方书多选模式初始勾选 1101/1201 checkoutCount=2；`selectTargetsForTest({"1101","1201"},10)` 核心 targets=2、总建筑9、摘要含「目标（2 种）」；`MULTI target: bookedChecked=2 targets=2 plannedTargets=2 buildings=9 summaryGrouped=yes result=ok`。默认构建重编，CTest/离屏 selftest SELFTEST PASS，原有单选全部断言保持。
+- **说明/限制**：当前多目标共用同一个“每种目标增量”，尚未为每个目标分别设置不同数量；交互控件的真实桌面手感尚待人工验收。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

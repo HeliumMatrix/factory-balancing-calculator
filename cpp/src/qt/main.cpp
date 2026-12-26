@@ -188,8 +188,8 @@ private:
 // ---------------------------------------------------------------- Recipe book
 class RecipeBookDialog : public QDialog {
 public:
-    RecipeBookDialog(const PackData* pack, const QString& initial, QWidget* parent = nullptr)
-        : QDialog(parent), m_pack(pack) {
+    RecipeBookDialog(const PackData* pack, const QString& initial, QWidget* parent = nullptr, const QStringList& initiallyChecked = QStringList(), bool startMulti = false)
+        : QDialog(parent), m_pack(pack), m_multi(startMulti), m_checkIds(initiallyChecked) {
         setWindowTitle(QStringLiteral("配方书 · 选择目标物品"));
         setModal(true);
         QSize dlgSize(S(900), S(700));
@@ -230,6 +230,12 @@ public:
             m_viewGroup->addButton(b, i);
             searchRow->addWidget(b);
         }
+        m_multiBtn = new QPushButton(QStringLiteral("多选模式"));
+        m_multiBtn->setObjectName(QStringLiteral("ghostButton"));
+        m_multiBtn->setCheckable(true);
+        m_multiBtn->setCursor(Qt::PointingHandCursor);
+        m_multiBtn->setToolTip(QStringLiteral("开启后可勾选多个目标产物，一起配平；关闭则为单选"));
+        searchRow->addWidget(m_multiBtn);
         lay->addLayout(searchRow);
 
         auto* filterRow = new FlowLayout(nullptr, S(8), S(6));
@@ -377,7 +383,9 @@ public:
         connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
         connect(m_ok, &QPushButton::clicked, this, [this]() { acceptSelection(); });
         connect(m_tree, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item, int) {
-            if (item && !item->data(0, Qt::UserRole).toString().isEmpty()) acceptSelection();
+            if (!item || item->data(0, Qt::UserRole).toString().isEmpty()) return;
+            if (m_multi) item->setCheckState(0, item->checkState(0) == Qt::Checked ? Qt::Unchecked : Qt::Checked);
+            else acceptSelection();
         });
         connect(m_tree, &QTreeWidget::itemSelectionChanged, this, [this]() {
             if (m_view != 0) return;   // the hidden view must never overwrite the active view's selection
@@ -396,11 +404,25 @@ public:
             if (m_view == 1 && gi && !gi->data(Qt::UserRole).toString().isEmpty()) acceptSelection();
         });
         connect(m_grid, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* gi) {
-            if (gi && !gi->data(Qt::UserRole).toString().isEmpty()) acceptSelection();
+            if (!gi || gi->data(Qt::UserRole).toString().isEmpty()) return;
+            if (m_multi) gi->setCheckState(gi->checkState() == Qt::Checked ? Qt::Unchecked : Qt::Checked);
+            else acceptSelection();
         });
         connect(m_viewGroup, &QButtonGroup::idClicked, this, [this](int id) {
             setViewMode(id);
             QSettings().setValue(QStringLiteral("recipeBookView"), m_view == 1 ? QStringLiteral("grid") : QStringLiteral("list"));
+        });
+        connect(m_multiBtn, &QPushButton::clicked, this, [this](bool on) { setMultiMode(on); });
+        connect(m_tree, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem* item, int) {
+            if (!m_multi || !item) return;
+            if (auto* gi = m_gridItems.value(item->data(0, Qt::UserRole).toString())) { QSignalBlocker b(m_grid); gi->setCheckState(item->checkState(0)); }
+            updateMultiInfo();
+        });
+        connect(m_grid, &QListWidget::itemChanged, this, [this](QListWidgetItem* gi) {
+            if (!m_multi || !gi) return;
+            const QString id = gi->data(Qt::UserRole).toString();
+            for (auto* child : m_children) if (child->data(0, Qt::UserRole).toString() == id) { QSignalBlocker b(m_tree); child->setCheckState(0, gi->checkState()); break; }
+            updateMultiInfo();
         });
         connect(m_search, &QLineEdit::textChanged, this, [this](const QString&) { applyFilter(); });
         connect(group, &QButtonGroup::idClicked, this, [this](int id) { m_group = id; applyFilter(); });
@@ -418,8 +440,35 @@ public:
             }
         }
         setViewMode(QSettings().value(QStringLiteral("recipeBookView"), QStringLiteral("list")).toString() == QStringLiteral("grid") ? 1 : 0);
+        if (m_multi) setMultiMode(true);
     }
     QString selectedId() const { return m_selected; }
+    QStringList acceptedIds() const { return m_lastSelected; }
+    QStringList selectedIds() const {
+        if (!m_multi) return m_currentId.isEmpty() ? QStringList() : QStringList{m_currentId};
+        QStringList out;
+        for (auto* child : m_children) if (child->checkState(0) == Qt::Checked) out << child->data(0, Qt::UserRole).toString();
+        return out;
+    }
+    int checkedCount() const { return selectedIds().size(); }
+    bool multiMode() const { return m_multi; }
+    void setMultiMode(bool on) {
+        m_multi = on;
+        if (m_multiBtn) m_multiBtn->setChecked(on);
+        for (auto* child : m_children) {
+            Qt::ItemFlags f = child->flags();
+            if (on) f |= Qt::ItemIsUserCheckable; else f &= ~Qt::ItemIsUserCheckable;
+            child->setFlags(f);
+            if (on && (m_checkIds.contains(child->data(0, Qt::UserRole).toString()) || child->data(0, Qt::UserRole).toString() == m_currentId)) child->setCheckState(0, Qt::Checked);
+        }
+        for (auto it = m_gridItems.constBegin(); it != m_gridItems.constEnd(); ++it) {
+            Qt::ItemFlags f = it.value()->flags();
+            if (on) f |= Qt::ItemIsUserCheckable; else f &= ~Qt::ItemIsUserCheckable;
+            it.value()->setFlags(f);
+            if (on && (m_checkIds.contains(it.key()) || it.key() == m_currentId)) it.value()->setCheckState(Qt::Checked);
+        }
+        if (on) updateMultiInfo(); else previewSelection(m_currentId);
+    }
     int viewMode() const { return m_view; }
     void setViewMode(int mode) {
         m_view = (mode == 1) ? 1 : 0;
@@ -456,8 +505,16 @@ public:
     QTreeWidget* treeWidget() const { return m_tree; }
 
 private:
+    void updateMultiInfo() {
+        if (!m_multi || !m_ok) return;
+        const int n = checkedCount();
+        m_ok->setEnabled(n > 0);
+        m_ok->setText(n > 0 ? QStringLiteral("选择 %1 种目标").arg(n) : QStringLiteral("请勾选目标"));
+        m_selectedInfo->setText(n > 0 ? QStringLiteral("多选模式：已勾选 %1 种目标，确认后一起配平").arg(n) : QStringLiteral("多选模式：勾选多个要一起规划的目标物品"));
+    }
     void previewSelection(const QString& id) {
         m_currentId = id;
+        if (m_multi) { updateMultiInfo(); return; }
         m_ok->setEnabled(!id.isEmpty());
         if (!id.isEmpty()) {
             const ItemInfo& inf = m_pack->info(id);
@@ -465,9 +522,14 @@ private:
         }
     }
     void acceptSelection() {
+        if (m_multi) {
+            const QStringList ids = selectedIds();
+            if (ids.isEmpty()) return;
+            m_selected = ids.first(); m_lastSelected = ids; accept(); return;
+        }
         const QString id = m_currentId;
         if (id.isEmpty()) return;
-        m_selected = id;
+        m_selected = id; m_lastSelected = QStringList{id};
         accept();
     }
     void applyFilter() {
@@ -507,6 +569,10 @@ private:
     QButtonGroup* m_viewGroup = nullptr;
     QString m_currentId;
     QString m_selected;
+    QStringList m_lastSelected;
+    QPushButton* m_multiBtn = nullptr;
+    bool m_multi = false;
+    QStringList m_checkIds;
     int m_view = 0;
     int m_group = -1;
 };
@@ -1005,7 +1071,7 @@ private:
 class PackPage : public QWidget {
 public:
     PackPage(const QString& root, const PackData* pack, QWidget* parent = nullptr,
-             const QString& savedTarget = QString(), double savedQty = 0.0, bool savedExpand = false, const QStringList& savedDevices = QStringList())
+             const QString& savedTarget = QString(), double savedQty = 0.0, bool savedExpand = false, const QStringList& savedDevices = QStringList(), const QStringList& savedTargets = QStringList())
         : QWidget(parent), m_root(root), m_pack(pack) {
         m_acq = fbcLoadAcquisition(root, pack->key);
         m_acqCard = new QFrame;
@@ -1067,6 +1133,10 @@ public:
         m_targetMeta->setObjectName(QStringLiteral("hint"));
         m_targetMeta->setWordWrap(true);
         ll->addWidget(m_targetMeta);
+        m_targetChips = new QWidget;
+        m_targetChipsLayout = new FlowLayout(m_targetChips, S(6), S(5));
+        m_targetChips->hide();
+        ll->addWidget(m_targetChips);
 
         ll->addSpacing(S(4));
         ll->addWidget(fieldLabel(QStringLiteral("目标增量（每周期净增）")));
@@ -1336,20 +1406,23 @@ public:
         }
         { QSignalBlocker blocker(m_expand); m_expand->setChecked(savedExpand); }
         if (savedQty > 0.0) { QSignalBlocker blocker(m_qty); m_qty->setValue(savedQty); }
-        QString init = (!savedTarget.isEmpty() && pack->items.contains(savedTarget)) ? savedTarget : fbcDefaultTarget(*pack);
-        if (!init.isEmpty()) setTarget(init, false);
+        QStringList initList = savedTargets;
+        if (initList.isEmpty() && !savedTarget.isEmpty()) initList << savedTarget;
+        if (initList.isEmpty()) initList << fbcDefaultTarget(*pack);
+        setTargets(initList, false);
         connect(m_targetButton, &QPushButton::clicked, this, [this]() { openBook(); });
         runPlan();
     }
 
     struct PageState {
         QString target;
+        QStringList targets;
         double qty = 10.0;
         bool expandMaterials = false;
         QStringList deviceBuildings;
     };
     void captureState(PageState& st) const {
-        st.target = m_targetId; st.qty = m_qty->value(); st.expandMaterials = m_expand->isChecked(); st.deviceBuildings.clear();
+        st.target = m_targetId; st.targets = m_targetIds; st.qty = m_qty->value(); st.expandMaterials = m_expand->isChecked(); st.deviceBuildings.clear();
         for (QComboBox* c : m_familyCombos) st.deviceBuildings << c->currentData().toString();
     }
     void restoreState(const PageState& st) {
@@ -1360,7 +1433,8 @@ public:
             m_familyCombos[i]->setCurrentIndex(idx >= 0 ? idx : 0);
         }
         if (st.qty > 0.0) m_qty->setValue(st.qty);
-        if (!st.target.isEmpty() && m_pack->items.contains(st.target)) setTarget(st.target, false);
+        QStringList ids = st.targets; if (ids.isEmpty() && !st.target.isEmpty()) ids << st.target;
+        if (!ids.isEmpty()) setTargets(ids, false);
         runPlan();
     }
     QString targetId() const { return m_targetId; }
@@ -1391,6 +1465,8 @@ public:
     }
     QHash<QString, int> buildingDepthsForTest() const { return unitDepths(); }
     void planForTest(const QString& id, double qty) { { QSignalBlocker blocker(m_qty); m_qty->setValue(qty); } selectTargetForTest(id); }
+    void selectTargetsForTest(const QStringList& ids, double qty) { { QSignalBlocker blocker(m_qty); m_qty->setValue(qty); } setTargets(ids, true); }
+    QStringList targetIds() const { return m_targetIds; }
     void auditPlan(const QString& id, double qty, bool expand) { { QSignalBlocker blocker(m_expand); m_expand->setChecked(expand); } planForTest(id, qty); }
     QString powerCardTextForTest() const { return m_cardPower->valueText(); }
     QString materialCardTextForTest() const { return m_cardMaterials->valueText(); }
@@ -1557,7 +1633,7 @@ private:
             if (dit == depth.end() || level < dit.value()) depth.insert(uid, level);
             for (const auto& inp : rit->second.input) walk(QString::fromStdString(inp.first), level + 1);
         };
-        walk(m_targetId, 0);
+        for (const QString& tid : m_targetIds) walk(tid, 0);
         int maxMain = 0;
         for (auto it = depth.constBegin(); it != depth.constEnd(); ++it) maxMain = qMax(maxMain, it.value());
         for (const auto& kv : m_last.extra_builds) {
@@ -1585,17 +1661,39 @@ private:
         t->setIconSize(QSize(S(32), S(32)));
         t->setWordWrap(false);
     }
-    void setTarget(const QString& id, bool plan) {
-        m_targetId = id;
-        const ItemInfo& inf = m_pack->info(id);
-        QString display = inf.primary().isEmpty() ? id : inf.primary();
-        m_targetIcon = fbcItemIcon(*m_pack, id, S(38));
-        m_targetDisplayFull = display;
+    void setTarget(const QString& id, bool plan) { setTargets(QStringList{id}, plan); }
+    void setTargets(const QStringList& ids, bool plan) {
+        QStringList clean;
+        for (const QString& id : ids) if (m_pack->items.contains(id) && !clean.contains(id)) clean << id;
+        if (clean.isEmpty()) return;
+        m_targetIds = clean; m_targetId = clean.first();
+        const ItemInfo& inf = m_pack->info(m_targetId);
+        const bool multi = clean.size() > 1;
+        m_targetIcon = multi ? QIcon() : fbcItemIcon(*m_pack, m_targetId, S(38));
+        m_targetDisplayFull = multi ? QStringLiteral("已选 %1 种目标").arg(clean.size()) : (inf.primary().isEmpty() ? m_targetId : inf.primary());
         refreshTargetText();
-        if (!inf.hasZh) m_targetMeta->setText(QStringLiteral("%1  ·  该数据包缺少中文译名，暂显示原文").arg(id));
-        else if (inf.zhFromOfficialWiki) m_targetMeta->setText(inf.zhSourceRevision > 0 ? QStringLiteral("%1  ·  中文名来自「%2」（rev %3）").arg(id, inf.zhSourceTitle).arg(inf.zhSourceRevision) : QStringLiteral("%1  ·  中文名来自游戏官方语言包（%2）").arg(id, inf.zhSourceTitle));
-        else m_targetMeta->setText(QStringLiteral("%1  ·  已汉化").arg(id));
+        if (multi) m_targetMeta->setText(QStringLiteral("多选：%1 种目标各自按下方增量计算 · 点击可继续增减").arg(clean.size()));
+        else if (!inf.hasZh) m_targetMeta->setText(QStringLiteral("%1  ·  该数据包缺少中文译名，暂显示原文").arg(m_targetId));
+        else if (inf.zhFromOfficialWiki) m_targetMeta->setText(inf.zhSourceRevision > 0 ? QStringLiteral("%1  ·  中文名来自「%2」（rev %3）").arg(m_targetId, inf.zhSourceTitle).arg(inf.zhSourceRevision) : QStringLiteral("%1  ·  中文名来自游戏官方语言包（%2）").arg(m_targetId, inf.zhSourceTitle));
+        else m_targetMeta->setText(QStringLiteral("%1  ·  已汉化").arg(m_targetId));
+        rebuildTargetChips();
         if (plan) runPlan();
+    }
+    void rebuildTargetChips() {
+        if (!m_targetChips || !m_targetChipsLayout) return;
+        while (QLayoutItem* it = m_targetChipsLayout->takeAt(0)) { delete it->widget(); delete it; }
+        if (m_targetIds.size() <= 1) { m_targetChips->hide(); return; }
+        for (const QString& id : m_targetIds) {
+            auto* chip = new QPushButton(fbcItemIcon(*m_pack, id, S(24)), m_pack->itemName(id));
+            chip->setObjectName(QStringLiteral("presetButton"));
+            chip->setIconSize(QSize(S(24), S(24)));
+            chip->setCursor(Qt::PointingHandCursor);
+            chip->setToolTip(QStringLiteral("%1\n点击从本次多目标规划中移除").arg(m_pack->itemName(id)));
+            connect(chip, &QPushButton::clicked, this, [this, id]() { QStringList rest = m_targetIds; rest.removeAll(id); if (rest.isEmpty()) rest << fbcDefaultTarget(*m_pack); setTargets(rest, true); });
+            m_targetChipsLayout->addWidget(chip);
+        }
+        m_targetChips->setVisible(true);
+        m_targetChips->updateGeometry();
     }
     // Long English names (e.g. Evospace at 125%) are elided with an ellipsis instead of being hard-clipped; full name stays in the tooltip.
     void refreshTargetText() {
@@ -1609,11 +1707,11 @@ private:
         const int avail = qMax(S(40), m_targetButton->contentsRect().width() - iconW - fm.horizontalAdvance(suffix) - fm.horizontalAdvance(prefix) - S(8));
         const QString shown = fm.elidedText(m_targetDisplayFull, Qt::ElideRight, avail);
         m_targetButton->setText(prefix + shown + suffix);
-        m_targetButton->setToolTip(QStringLiteral("%1\n%2").arg(m_targetDisplayFull, shown != m_targetDisplayFull ? QStringLiteral("名称较长已省略显示；完整名称见上。点击打开配方书") : QStringLiteral("点击打开配方书选择目标物品")));
+        m_targetButton->setToolTip(QStringLiteral("%1\n%2").arg(m_targetDisplayFull, m_targetIds.size() > 1 ? QStringLiteral("多选模式：点击打开配方书增减目标；下方小图标可快速移除") : (shown != m_targetDisplayFull ? QStringLiteral("名称较长已省略显示；完整名称见上。点击打开配方书") : QStringLiteral("点击打开配方书选择目标物品"))));
     }
     void openBook() {
-        RecipeBookDialog dlg(m_pack, m_targetId, this);
-        if (dlg.exec() == QDialog::Accepted && !dlg.selectedId().isEmpty()) setTarget(dlg.selectedId(), true);
+        RecipeBookDialog dlg(m_pack, m_targetId, this, m_targetIds, m_targetIds.size() > 1);
+        if (dlg.exec() == QDialog::Accepted) { const QStringList ids = dlg.acceptedIds(); if (!ids.isEmpty()) setTargets(ids, true); }
     }
     void setRowIcon(QTableWidgetItem* item, const QIcon& icon) { item->setIcon(icon); }
     void refreshAcqText() {
@@ -1676,7 +1774,7 @@ public:
         { QSignalBlocker blocker(m_expand); m_expand->setChecked(false); }
         { QSignalBlocker blocker(m_qty); m_qty->setValue(10.0); }
         const QString init = fbcDefaultTarget(*m_pack);
-        if (!init.isEmpty()) setTarget(init, false);
+        if (!init.isEmpty()) setTargets(QStringList{init}, false);
         runPlan();
     }
 public:
@@ -1701,13 +1799,18 @@ public:
 private:
     QString summaryText() const {
         if (!m_hasPlan) return QString();
-        const ItemInfo& inf = m_pack->info(m_targetId);
-        QString display = inf.primary().isEmpty() ? m_targetId : inf.primary();
-        if (!inf.hasZh) display += QStringLiteral("（未汉化）");
+        QStringList names;
+        for (const QString& tid : m_targetIds) {
+            const ItemInfo& ti = m_pack->info(tid);
+            QString d = ti.primary().isEmpty() ? tid : ti.primary();
+            if (!ti.hasZh) d += QStringLiteral("（未汉化）");
+            names << d;
+        }
         QStringList lines;
         lines << QStringLiteral("【配平计算器 · 方案摘要】");
         lines << QStringLiteral("游戏：%1").arg(m_pack->title);
-        lines << QStringLiteral("目标：%1 ×%2 /周期").arg(display, fbcFmtNum(m_qty->value()));
+        if (m_targetIds.size() > 1) lines << QStringLiteral("目标（%1 种）：%2 · 每种 ×%3 /周期").arg(names.size()).arg(names.join(QStringLiteral("、")), fbcFmtNum(m_qty->value()));
+        else lines << QStringLiteral("目标：%1 ×%2 /周期").arg(names.value(0), fbcFmtNum(m_qty->value()));
         lines << QStringLiteral("新增建筑：%1 座").arg(m_last.total_buildings());
         if (!m_pack->hasPowerModel) {
             lines << QStringLiteral("电力：该数据包暂未建模电力");
@@ -1752,9 +1855,9 @@ private:
 
     void runPlan() {
         m_autoPlanTimer->stop();
-        if (m_targetId.isEmpty()) return;
+        if (m_targetIds.isEmpty()) return;
         fbc::Amounts targets;
-        targets[m_targetId.toStdString()] = m_qty->value();
+        for (const QString& tid : m_targetIds) targets[tid.toStdString()] = m_qty->value();
         fbc::PlanOptions opt;
         opt.expand_materials = m_expand->isChecked();
         m_forced.clear();
@@ -1772,10 +1875,14 @@ private:
         m_last = fbc::plan(m_pack->recipes, m_pack->producers, targets, opt);
 
         m_hasPlan = true;
-        const ItemInfo& inf = m_pack->info(m_targetId);
-        QString display = inf.primary().isEmpty() ? m_targetId : inf.primary();
-        if (!inf.hasZh) display += QStringLiteral("（未汉化）");
-        m_resultTitle->setText(QStringLiteral("配平结果 · %1 ×%2").arg(display, fbcFmtNum(m_qty->value())));
+        if (m_targetIds.size() > 1) {
+            m_resultTitle->setText(QStringLiteral("配平结果 · %1 种目标 · 每种 ×%2").arg(m_targetIds.size()).arg(fbcFmtNum(m_qty->value())));
+        } else {
+            const ItemInfo& inf = m_pack->info(m_targetId);
+            QString display = inf.primary().isEmpty() ? m_targetId : inf.primary();
+            if (!inf.hasZh) display += QStringLiteral("（未汉化）");
+            m_resultTitle->setText(QStringLiteral("配平结果 · %1 ×%2").arg(display, fbcFmtNum(m_qty->value())));
+        }
 
         // KPI cards
         m_cardBuildings->setValue(QString::number(m_last.total_buildings()));
@@ -1897,6 +2004,9 @@ private:
     QString m_root;
     const PackData* m_pack;
     QString m_targetId;
+    QStringList m_targetIds;
+    QWidget* m_targetChips = nullptr;
+    FlowLayout* m_targetChipsLayout = nullptr;
     QString m_targetDisplayFull;
     QIcon m_targetIcon;
     QPushButton* m_targetButton = nullptr;
@@ -2834,6 +2944,16 @@ public:
             report += QStringLiteral("TABS interaction: wheelIgnored=%1 dragDoesNotReorder=%2 orderDialogMovesAndRestores=%3 result=%4\n").arg(wheelOk ? QStringLiteral("yes") : QStringLiteral("no"), dragOk ? QStringLiteral("yes") : QStringLiteral("no"), dialogOk ? QStringLiteral("yes") : QStringLiteral("no")).arg(wheelOk && dragOk && dialogOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
             if (!wheelOk || !dragOk || !dialogOk) ok = false;
         }
+        if (dspPage) {
+            RecipeBookDialog mb(dspPage->pack(), QStringLiteral("1101"), this, QStringList{QStringLiteral("1101"), QStringLiteral("1201")}, true);
+            const QStringList picked = mb.selectedIds();
+            const bool bookMultiOk = mb.multiMode() && mb.checkedCount() == 2 && picked.contains(QStringLiteral("1101")) && picked.contains(QStringLiteral("1201"));
+            dspPage->selectTargetsForTest(QStringList{QStringLiteral("1101"), QStringLiteral("1201")}, 10.0);
+            const fbc::PlanResult& mr = dspPage->lastResult();
+            const bool planMultiOk = dspPage->targetIds().size() == 2 && mr.targets.size() == 2 && mr.total_buildings() > 0 && dspPage->summaryForCopy().contains(QStringLiteral("目标（2 种）"));
+            report += QStringLiteral("MULTI target: bookedChecked=%1 targets=%2 plannedTargets=%3 buildings=%4 summaryGrouped=%5 result=%6\n").arg(mb.checkedCount()).arg(dspPage->targetIds().size()).arg(mr.targets.size()).arg(mr.total_buildings()).arg(dspPage->summaryForCopy().contains(QStringLiteral("目标（2 种）")) ? QStringLiteral("yes") : QStringLiteral("no")).arg(bookMultiOk && planMultiOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
+            if (!bookMultiOk || !planMultiOk) ok = false;
+        }
         if (PackPage* dspReset = pageFor(QStringLiteral("dsp"))) {
             dspReset->selectTargetForTest(QStringLiteral("1201"));
             dspReset->setDevicePreference(QStringLiteral("assembler"), QStringLiteral("2303"));
@@ -2884,6 +3004,7 @@ private:
         for (auto it = m_pageStates.constBegin(); it != m_pageStates.constEnd(); ++it) {
             QJsonObject o;
             o.insert(QStringLiteral("target"), it.value().target);
+            QJsonArray tarr; for (const QString& t : it.value().targets) tarr.append(t); o.insert(QStringLiteral("targets"), tarr);
             o.insert(QStringLiteral("qty"), it.value().qty);
             o.insert(QStringLiteral("expandMaterials"), it.value().expandMaterials);
             QJsonArray dev; for (const QString& d : it.value().deviceBuildings) dev.append(d);
@@ -2910,6 +3031,7 @@ private:
             QJsonObject o = it.value().toObject();
             PackPage::PageState ps;
             ps.target = o.value(QStringLiteral("target")).toString();
+            for (const QJsonValue& tv : o.value(QStringLiteral("targets")).toArray()) ps.targets << tv.toString();
             ps.qty = o.value(QStringLiteral("qty")).toDouble(10.0);
             ps.expandMaterials = o.value(QStringLiteral("expandMaterials")).toBool(false);
             for (const QJsonValue& dv : o.value(QStringLiteral("deviceBuildings")).toArray()) ps.deviceBuildings << dv.toString();
@@ -2959,7 +3081,7 @@ private:
             auto saved = m_pageStates.constFind(p->variant);
             return saved == m_pageStates.constEnd()
                 ? new PackPage(m_root, p, this)
-                : new PackPage(m_root, p, this, saved->target, saved->qty, saved->expandMaterials, saved->deviceBuildings);
+                : new PackPage(m_root, p, this, saved->target, saved->qty, saved->expandMaterials, saved->deviceBuildings, saved->targets);
         };
         for (const QString& g : groupOrder) {
             const QVector<const PackData*>& members = groups[g];
