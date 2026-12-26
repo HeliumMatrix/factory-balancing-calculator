@@ -451,6 +451,12 @@ cmake --build cpp/build/mingw
 - **自检**：默认构建重建成功；SELFTEST PASS（BOOK/MULTI/LANGUAGE 等旧断言全部通过）。
 - **仍为 Preview**：配方书部分长 tooltip（分类解释、中文名来源说明等）、设置其余卡片、关于页、获取提示、方案摘要正文等仍是中文，后续继续补齐；核心新反馈项均已有落地版本，目标仍需收尾英文完整度后再评估完成。
 
+### v0.59 新反馈目标 round 13：方案摘要英文预览（2026-12-26）
+
+- **摘要正文英文**：`PackPage::summaryText()` 的标题、Game、单/多目标行、New buildings、Net new power/Estimated equipment draw/电力未建模、Building materials/Construction cost 未收录、By-products、Building list、每项「- 机器 ×N: 产出 ← inputs /cycle」与离线声明均走 fbcT。用户切到 English Preview 后点「复制方案摘要」/Ctrl+Shift+C 得到的不再是中文正文（物品/机器名仍按其本地化名称显示）。
+- **自检**：英文模式同时断言摘要含 `[Balancing Calculator`、`Game: `、`New buildings: `、`Building list:`、`Offline calculation`；默认中文摘要原断言（含样例 198 字符）全部保持。默认构建重编成功，SELFTEST PASS（LANGUAGE shell preview english=ok chinese=ok）。
+- **仍为 Preview**：设置/关于/获取提示/部分 tooltip 与旧帮助仍中文；其余游戏汉化、卡死更多边界压测尚未完成。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

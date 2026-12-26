@@ -1889,30 +1889,30 @@ private:
             names << d;
         }
         QStringList lines;
-        lines << QStringLiteral("【配平计算器 · 方案摘要】");
-        lines << QStringLiteral("游戏：%1").arg(m_pack->title);
-        if (m_targetIds.size() > 1) lines << QStringLiteral("目标（%1 种）：%2 · 每种 ×%3 /周期").arg(names.size()).arg(names.join(QStringLiteral("、")), fbcFmtNum(m_qty->value()));
-        else lines << QStringLiteral("目标：%1 ×%2 /周期").arg(names.value(0), fbcFmtNum(m_qty->value()));
-        lines << QStringLiteral("新增建筑：%1 座").arg(m_last.total_buildings());
+        lines << fbcT(QStringLiteral("【配平计算器 · 方案摘要】"), QStringLiteral("[Balancing Calculator · Plan summary]"));
+        lines << fbcT(QStringLiteral("游戏：%1"), QStringLiteral("Game: %1")).arg(m_pack->title);
+        if (m_targetIds.size() > 1) lines << fbcT(QStringLiteral("目标（%1 种）：%2 · 每种 ×%3 /周期"), QStringLiteral("Targets (%1): %2 · ×%3 each / cycle")).arg(names.size()).arg(names.join(fbcT(QStringLiteral("、"), QStringLiteral(", "))), fbcFmtNum(m_qty->value()));
+        else lines << fbcT(QStringLiteral("目标：%1 ×%2 /周期"), QStringLiteral("Target: %1 ×%2 / cycle")).arg(names.value(0), fbcFmtNum(m_qty->value()));
+        lines << fbcT(QStringLiteral("新增建筑：%1 座"), QStringLiteral("New buildings: %1")).arg(m_last.total_buildings());
         if (!m_pack->hasPowerModel) {
-            lines << QStringLiteral("电力：该数据包暂未建模电力");
+            lines << fbcT(QStringLiteral("电力：该数据包暂未建模电力"), QStringLiteral("Power: not modeled by this data pack"));
         } else if (m_pack->key == QStringLiteral("endfield")) {
-            lines << QStringLiteral("预计设备耗电：%1（仅计设施耗电，暂未计发电）").arg(fbcFmtNum(std::fabs(m_last.power)));
+            lines << fbcT(QStringLiteral("预计设备耗电：%1（仅计设施耗电，暂未计发电）"), QStringLiteral("Estimated equipment draw: %1 (consumption only; generation not modeled)")).arg(fbcFmtNum(std::fabs(m_last.power)));
         } else {
-            lines << QStringLiteral("净新增电力：%1%2").arg(m_last.power > 0 ? QStringLiteral("+") : QString()).arg(fbcFmtNum(m_last.power));
+            lines << fbcT(QStringLiteral("净新增电力：%1%2"), QStringLiteral("Net new power: %1%2")).arg(m_last.power > 0 ? QStringLiteral("+") : QString()).arg(fbcFmtNum(m_last.power));
         }
         if (!m_pack->hasConstructionModel) {
-            lines << QStringLiteral("建材造价：暂未收录建筑造价数据");
+            lines << fbcT(QStringLiteral("建材造价：暂未收录建筑造价数据"), QStringLiteral("Construction cost: building cost data not available"));
         } else {
             double matSum = 0.0; for (const auto& kv : m_last.materials) matSum += kv.second;
-            lines << QStringLiteral("建材需求：%1 件（已扣库存）").arg(fbcFmtNum(matSum));
+            lines << fbcT(QStringLiteral("建材需求：%1 件（已扣库存）"), QStringLiteral("Building materials: %1 units (after stock)")).arg(fbcFmtNum(matSum));
         }
         if (!m_last.byproducts.empty()) {
             QStringList parts;
             for (const auto& kv : m_last.byproducts) parts << QStringLiteral("%1 ×%2").arg(m_pack->itemName(QString::fromStdString(kv.first)), fbcFmtNum(kv.second));
-            lines << QStringLiteral("副产物（不计入供给）：") + parts.join(QStringLiteral("，"));
+            lines << fbcT(QStringLiteral("副产物（不计入供给）："), QStringLiteral("By-products (not counted as supply): ")) + parts.join(fbcT(QStringLiteral("，"), QStringLiteral(", ")));
         }
-        lines << QStringLiteral("建筑清单：");
+        lines << fbcT(QStringLiteral("建筑清单："), QStringLiteral("Building list:"));
         const fbc::Recipes& recipes = m_pack->recipes;
         fbc::Counts all = m_last.all_builds();
         std::vector<std::pair<std::string, int>> rows;
@@ -1927,11 +1927,11 @@ private:
             QString out, in;
             for (const auto& kv : rec.output) out += (out.isEmpty() ? QString() : QStringLiteral(" + ")) + m_pack->itemName(QString::fromStdString(kv.first)) + QStringLiteral(" ×") + fbcFmtNum(kv.second);
             for (const auto& kv : rec.input) in += (in.isEmpty() ? QString() : QStringLiteral(" + ")) + m_pack->itemName(QString::fromStdString(kv.first))+ QStringLiteral(" ×") + fbcFmtNum(kv.second);
-            QString line = QStringLiteral("- %1 ×%2 座：%3").arg(m_pack->unitName(QString::fromStdString(uid))).arg(row.second).arg(out);
-            if (!in.isEmpty()) line += QStringLiteral("  ← 投入 %1 /周期").arg(in);
+            QString line = fbcT(QStringLiteral("- %1 ×%2 座：%3"), QStringLiteral("- %1 ×%2: %3")).arg(m_pack->unitName(QString::fromStdString(uid))).arg(row.second).arg(out);
+            if (!in.isEmpty()) line += fbcT(QStringLiteral("  ← 投入 %1 /周期"), QStringLiteral("  ← inputs %1 /cycle")).arg(in);
             lines << line;
         }
-        lines << QStringLiteral("—— 离线计算，仅供规划参考");
+        lines << fbcT(QStringLiteral("—— 离线计算，仅供规划参考"), QStringLiteral("— Offline calculation, for planning reference only"));
         return lines.join(QLatin1Char('\n'));
     }
 
@@ -3055,7 +3055,9 @@ public:
         {
             gUiLang = QStringLiteral("en");
             applyChromeLanguage();
-            const bool enOk = m_settingsBtn && m_settingsBtn->text() == QStringLiteral("Settings") && m_sourceBtn && m_sourceBtn->text() == QStringLiteral("Data sources") && m_reorderBtn && m_reorderBtn->text() == QStringLiteral("Reorder") && findChild<QLabel*>(QStringLiteral("heroTitle")) && findChild<QLabel*>(QStringLiteral("heroTitle"))->text() == QStringLiteral("Factory Balancer");
+            const QString enSummary = dspPage ? dspPage->summaryForCopy() : QString();
+            const bool enSummaryOk = enSummary.contains(QStringLiteral("[Balancing Calculator")) && enSummary.contains(QStringLiteral("Game: ")) && enSummary.contains(QStringLiteral("New buildings: ")) && enSummary.contains(QStringLiteral("Building list:")) && enSummary.contains(QStringLiteral("Offline calculation"));
+            const bool enOk = enSummaryOk && m_settingsBtn && m_settingsBtn->text() == QStringLiteral("Settings") && m_sourceBtn && m_sourceBtn->text() == QStringLiteral("Data sources") && m_reorderBtn && m_reorderBtn->text() == QStringLiteral("Reorder") && findChild<QLabel*>(QStringLiteral("heroTitle")) && findChild<QLabel*>(QStringLiteral("heroTitle"))->text() == QStringLiteral("Factory Balancer");
             gUiLang = QStringLiteral("zh");
             applyChromeLanguage();
             const bool zhOk = m_settingsBtn && m_settingsBtn->text() == QStringLiteral("设置") && m_reorderBtn && m_reorderBtn->text() == QStringLiteral("调整顺序");
