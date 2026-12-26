@@ -399,6 +399,12 @@ cmake --build cpp/build/mingw
 - **修复**：主题 QSS 增加 `QTabBar { qproperty-drawBase: 0; }`；内层 `m_viewTabs->tabBar()` 显式 `setDrawBase(false)` 与 setExpanding(false)。主 FbcTabBar 原本已 setDrawBase(false)，QSS 属性进一步确保样式表下不绘制。
 - **验证**：默认 `cpp/build/mingw` 重建成功，CTest **2/2 passed**（core 0.04s、Qt selftest 14.43s）。以批准权限启动重建后的真实窗口仅做只读 CUA 截图，仍遇 WINDOW_CHANGED 无法取图；按工具规范已仅关闭本次自己启动的验证窗口。离屏 Fusion 截图原本不显示该原生线，最终真机视觉请以新默认程序为准。
 
+### v0.52 新反馈目标 round 4：配方书列表图标也改懒加载（2026-12-26）
+
+- **卡顿减压继续**：QTreeWidget 创建时不再给全部物品立即解码 36px 图标；仅当分类展开（含搜索/筛选使其展开）且子项可见时由 `itemExpanded` 信号与 `ensureTreeIcons()` 按需加载；折叠分类和隐藏匹配项不耗图标解码。配合 v0.47 的网格 48px 懒加载，打开配方书首屏只解码默认展开分类的可见图标。
+- **自检新增**：DSP 配方书打开时 172 个物品中初始仅加载 129 个树图标（最终产物+中间产物展开），其余按需加载；`BOOK view toggle ... initialTreeIcons=129 ... lazyOk=yes result=ok`。`ctest --test-dir cpp/build/mingw` 在默认构建重建后 **2/2 passed**（core 0.05s、Qt selftest 13.97s），SELFTEST PASS。
+- **说明**：这是性能与卡顿风险降低，不宣称已完全复现/根治用户遇到的无响应；后续仍需真实交互压测与事件循环阻塞定位。默认 `cpp/build/mingw/fbc_qt.exe` 已包含本改动。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

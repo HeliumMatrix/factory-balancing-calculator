@@ -330,7 +330,7 @@ public:
             }
             child->setData(0, Qt::UserRole, id);
             child->setData(0, Qt::UserRole + 1, cat);
-            child->setIcon(0, fbcItemIcon(*pack, id, S(36)));
+            // Tree icons are also lazy: collapsed categories (and hidden search matches) do not decode icons until shown.
             child->setSizeHint(0, QSize(0, S(46)));
             // Grid icons are loaded lazily only when the grid is shown (or an item becomes visible after filtering): opening the
             // recipe book no longer decodes every icon twice (36px tree + 48px grid), which caused visible stalls on large packs.
@@ -386,6 +386,7 @@ public:
         connect(m_tree, &QTreeWidget::itemActivated, this, [this](QTreeWidgetItem* item, int) {
             if (m_view == 0 && item && !item->data(0, Qt::UserRole).toString().isEmpty()) acceptSelection();
         });
+        connect(m_tree, &QTreeWidget::itemExpanded, this, [this](QTreeWidgetItem* item) { ensureTreeIcons(item); });
         connect(m_grid, &QListWidget::currentItemChanged, this, [this](QListWidgetItem* cur, QListWidgetItem*) {
             if (m_view != 1) return;
             previewSelection(cur ? cur->data(Qt::UserRole).toString() : QString());
@@ -439,6 +440,16 @@ public:
         }
     }
     int visibleGridCount() const { int n = 0; for (auto it = m_gridItems.constBegin(); it != m_gridItems.constEnd(); ++it) if (!it.value()->isHidden()) ++n; return n; }
+    int loadedTreeIconCountForTest() const { int n = 0; for (auto* child : m_children) if (!child->icon(0).isNull()) ++n; return n; }
+    void ensureTreeIcons(QTreeWidgetItem* parent) {
+        if (!m_pack || !parent) return;
+        for (int i = 0; i < parent->childCount(); ++i) {
+            QTreeWidgetItem* child = parent->child(i);
+            if (child->isHidden() || !child->icon(0).isNull()) continue;
+            const QString id = child->data(0, Qt::UserRole).toString();
+            if (!id.isEmpty()) child->setIcon(0, fbcItemIcon(*m_pack, id, S(36)));
+        }
+    }
     int visibleTreeLeafCount() const { int n = 0; for (auto* child : m_children) if (!child->isHidden()) ++n; return n; }
     QListWidget* gridWidget() const { return m_grid; }
     QTreeWidget* treeWidget() const { return m_tree; }
@@ -478,6 +489,7 @@ private:
             m_parent[c]->setText(0, QStringLiteral("%1（%2）").arg(m_pack->categoryTitle(c)).arg(visible[c]));
             if (!needle.isEmpty() || m_group != -1) m_parent[c]->setExpanded(true);
             else m_parent[c]->setExpanded(c == CatFinal || c == CatIntermediate);
+            if (m_parent[c]->isExpanded() && !m_parent[c]->isHidden()) ensureTreeIcons(m_parent[c]);
         }
     }
     const PackData* m_pack;
@@ -2732,14 +2744,16 @@ public:
         if (dspPage) {
             RecipeBookDialog book(dspPage->pack(), QString(), this);
             const int listN = book.visibleTreeLeafCount();
+            const int initialTreeIcons = book.loadedTreeIconCountForTest();
+            const bool lazyOk = initialTreeIcons > 0 && initialTreeIcons < listN;
             const bool listOk = !book.treeWidget()->isHidden() && book.gridWidget()->isHidden() && book.viewMode() == 0;
             book.setViewMode(1);
             const int gridN = book.visibleGridCount();
             const bool gridOk = book.treeWidget()->isHidden() && !book.gridWidget()->isHidden() && book.viewMode() == 1;
             book.setViewMode(0);
             const bool backOk = !book.treeWidget()->isHidden() && book.gridWidget()->isHidden();
-            const bool bookOk = listOk && gridOk && backOk && listN == int(dspPage->pack()->items.size()) && gridN == listN;
-            report += QStringLiteral("BOOK view toggle: listItems=%1 gridItems=%2 listVisible=%3 gridVisible=%4 backToList=%5 result=%6\n").arg(listN).arg(gridN).arg(listOk ? QStringLiteral("yes") : QStringLiteral("no"), gridOk ? QStringLiteral("yes") : QStringLiteral("no"), backOk ? QStringLiteral("yes") : QStringLiteral("no")).arg(bookOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
+            const bool bookOk = listOk && gridOk && backOk && lazyOk && listN == int(dspPage->pack()->items.size()) && gridN == listN;
+            report += QStringLiteral("BOOK view toggle: listItems=%1 gridItems=%2 initialTreeIcons=%3 listVisible=%4 gridVisible=%5 backToList=%6 lazyOk=%7 result=%8\n").arg(listN).arg(gridN).arg(initialTreeIcons).arg(listOk ? QStringLiteral("yes") : QStringLiteral("no"), gridOk ? QStringLiteral("yes") : QStringLiteral("no"), backOk ? QStringLiteral("yes") : QStringLiteral("no"), lazyOk ? QStringLiteral("yes") : QStringLiteral("no")).arg(bookOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
             if (!bookOk) ok = false;
         }
         if (false) {

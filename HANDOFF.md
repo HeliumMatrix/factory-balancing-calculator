@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第十四轮（v0.52，新反馈目标 round 4）**：配方书树图标也懒加载（展开/筛选可见时按需解码）；DSP 首屏 172 中仅解码129，自检 BOOK initialTreeIcons=129 lazyOk=yes；默认构建重建，CTest 2/2 passed。卡死根因仍未完全复现，继续挂账。
+>
 > **2026-12-26 第十三轮（v0.51，用户追问两条横线）**：定位为 Qt QTabBar 默认 base line（主游戏页签条间隙 + 内层明细/桑基页签条），非设计元素。主题加 qproperty-drawBase:0，内层 tabBar setDrawBase(false)+setExpanding(false)；默认构建重建，CTest 2/2 passed。真实窗口只读截图仍 WINDOW_CHANGED，已关闭本次自启验证窗口。
 >
 > **2026-12-26 第十二轮（v0.50，新反馈目标 round 3）**：旧真实窗口已关闭，默认目录 `cpp/build/mingw/fbc_qt.exe` 已成功重建为最新 v0.49（1,384,503 字节）；默认构建 CTest **2/2 passed**（core 0.08s、Qt selftest 13.67s），check_packs mindustry OK。用户可直接运行默认产物验证。剩余挂账：中英界面语言切换+首次启动选择、多目标选择、卡死根因复现、其余汉化、Evospace Logo。
