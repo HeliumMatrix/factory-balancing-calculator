@@ -783,13 +783,13 @@ private:
 struct ShortcutSpec { QString id, label, defaultSeq, explain; };
 static QVector<ShortcutSpec> fbcShortcutSpecs() {
     QVector<ShortcutSpec> v;
-    v.push_back({QStringLiteral("settings.open"), QStringLiteral("打开设置"), QStringLiteral("Ctrl+,"), QStringLiteral("任何时候打开本设置窗口")});
-    v.push_back({QStringLiteral("recipe.open"), QStringLiteral("打开配方书"), QStringLiteral("Ctrl+F"), QStringLiteral("在当前游戏页打开物品选择，用名称 / ID 搜索")});
-    v.push_back({QStringLiteral("summary.copy"), QStringLiteral("复制方案摘要"), QStringLiteral("Ctrl+Shift+C"), QStringLiteral("把当前页的配平结果复制为纯文本，便于粘贴到聊天或笔记")});
-    v.push_back({QStringLiteral("page.reset"), QStringLiteral("恢复本页默认"), QStringLiteral("Ctrl+Shift+R"), QStringLiteral("只重置当前游戏页的目标、数量、选项与设备档位")});
+    v.push_back({QStringLiteral("settings.open"), fbcT(QStringLiteral("打开设置"), QStringLiteral("Open settings")), QStringLiteral("Ctrl+,"), fbcT(QStringLiteral("任何时候打开本设置窗口"), QStringLiteral("Open this settings dialog at any time"))});
+    v.push_back({QStringLiteral("recipe.open"), fbcT(QStringLiteral("打开配方书"), QStringLiteral("Open recipe book")), QStringLiteral("Ctrl+F"), fbcT(QStringLiteral("在当前游戏页打开物品选择，用名称 / ID 搜索"), QStringLiteral("Open item selection on the current game tab; search by name / id"))});
+    v.push_back({QStringLiteral("summary.copy"), fbcT(QStringLiteral("复制方案摘要"), QStringLiteral("Copy plan summary")), QStringLiteral("Ctrl+Shift+C"), fbcT(QStringLiteral("把当前页的配平结果复制为纯文本，便于粘贴到聊天或笔记"), QStringLiteral("Copy the current page result as plain text for chat or notes"))});
+    v.push_back({QStringLiteral("page.reset"), fbcT(QStringLiteral("恢复本页默认"), QStringLiteral("Reset page defaults")), QStringLiteral("Ctrl+Shift+R"), fbcT(QStringLiteral("只重置当前游戏页的目标、数量、选项与设备档位"), QStringLiteral("Reset only this game page: targets, quantity, options and machine tiers"))});
     for (int i = 0; i < 10; ++i) {
         const int n = (i + 1) % 10;
-        v.push_back({QStringLiteral("tab.%1").arg(i), QStringLiteral("切换到第 %1 个页签").arg(i + 1), QStringLiteral("Alt+%1").arg(n), QStringLiteral("按当前页签顺序切换；合并显示时隐藏的星球不计入")});
+        v.push_back({QStringLiteral("tab.%1").arg(i), fbcT(QStringLiteral("切换到第 %1 个页签"), QStringLiteral("Switch to tab %1")).arg(i + 1), QStringLiteral("Alt+%1").arg(n), fbcT(QStringLiteral("按当前页签顺序切换；合并显示时隐藏的星球不计入"), QStringLiteral("Switch by current tab order; hidden merged planets are not counted"))});
     }
     return v;
 }
@@ -1003,6 +1003,14 @@ public:
         grid->setColumnStretch(0, 1);
         grid->setColumnStretch(1, 2);
         refreshShortcutStatus();
+        if (fbcEnglishUi()) {
+            m_themeLight->setText(QStringLiteral("Light mode")); m_themeDark->setText(QStringLiteral("Dark mode"));
+            for (QLabel* l : findChildren<QLabel*>()) {
+                if (l->text() == QStringLiteral("外观主题")) l->setText(QStringLiteral("Theme"));
+                else if (l->text().startsWith(QStringLiteral("浅色适合白天"))) l->setText(QStringLiteral("Light suits daytime; dark mode also adjusts tables, icon tile backgrounds and title areas. Applied immediately and remembered."));
+                else if (l->text().startsWith(QStringLiteral("默认关闭：同属一个游戏"))) l->setText(QStringLiteral("Off by default: recipe books of one game share one tab and switch using the pills inside the page (e.g. Mindustry planets). Turn on to give every recipe book its own tab. Mods can declare group / group_title / variant_label."));
+            }
+        }
         hotScroll->setWidget(hotBody);
         hl->addWidget(hotScroll, 1);
         auto* opsTitle = sectionTitle(QStringLiteral("操作方式"));

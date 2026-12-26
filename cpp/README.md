@@ -464,6 +464,12 @@ cmake --build cpp/build/mingw
 - **设置窗口高度自适应**：内容变高后对话框曾达 879/1093/1380px；外观页放入无边框 QScrollArea，并设首选高度 S(880)（上限为可用屏幕高-S(24)，最小 S(520)）。100%离屏得到 700×776，125%深色 875×770，160%浅色 1120×832，内容超出时在页内滚动而非撑出屏幕。
 - **验证**：默认构建重建成功；中文/英文外观页 100%、英文125%深色、160%浅色对话框几何审计 **ISSUES 0**；SELFTEST PASS（SETTINGS tabs=3 aboutGlossary=ok；LANGUAGE 等保持）。
 
+### v0.61 新反馈目标 round 15：设置主题/快捷键说明英文预览与多缩放审计（2026-12-26）
+
+- **继续补英文词条**：fbcShortcutSpecs 的动作名与解释（Open settings / Open recipe book / Copy plan summary / Reset page defaults / Switch to tab N + 说明）改走 fbcT；PreferencesDialog 英文模式下主题标题/说明改为 Theme、Light/Dark mode 及可读说明；分组说明改为英文。快捷键状态标签沿用英文模式自动显示。
+- **验证**：默认构建重编成功；英文设置三页几何审计——外观100%浅色、快捷键100%浅色、快捷键125%深色、快捷键160%浅色、关于160%深色均 **ISSUES 0**；SELFTEST PASS（SETTINGS、SHORTCUTS live row status、LANGUAGE 等全部通过）。
+- **仍为 Preview**：设置中操作方式/快捷键页顶提示、关于页长文、Reset 按键 tooltip 仍中文；游戏内外获取提示与其它游戏汉化未完成。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。
