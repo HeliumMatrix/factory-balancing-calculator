@@ -14,6 +14,7 @@ def main():
     ap.add_argument('--exe', default=os.path.join(ROOT, 'cpp', 'build', 'mingw', 'fbc_qt.exe'))
     ap.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'fbc_ui_smoke'))
     ap.add_argument('--quick', action='store_true')
+    ap.add_argument('--skip-geometry', action='store_true')
     args = ap.parse_args()
     exe, out = os.path.abspath(args.exe), os.path.abspath(args.out)
     if not os.path.exists(exe):
@@ -73,9 +74,26 @@ def main():
         ok_all = ok_all and row['ok']
         report.append(row)
         print('%-34s %s exit=%s %sx%s colors=%s' % (name, 'OK' if row['ok'] else 'FAIL', row['exit'], row.get('width', '-'), row.get('height', '-'), row.get('colors', '-')), flush=True)
+    geometry = []
+    if not args.skip_geometry:
+        packs = ['foundry', 'satisfactory', 'factorio', 'endfield', 'cividle', 'industryidle', 'mindustry-erekir', 'dsp', 'evospace']
+        for pack in packs:
+            for scale, theme in [(100, 'light'), (125, 'dark'), (160, 'light')]:
+                name = 'geom_%s_%s_%s' % (pack, scale, theme)
+                txt = os.path.join(out, name + '.txt')
+                if os.path.exists(txt): os.remove(txt)
+                cp = subprocess.run([exe, '--root', ROOT, '--pack', pack, '--scale', str(scale), '--theme', theme, '--ui-report', txt], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=45)
+                issues, lines = None, []
+                if cp.returncode == 0 and os.path.exists(txt):
+                    lines = open(txt, encoding='utf-8').read().splitlines()
+                    for l in lines:
+                        if l.startswith('ISSUES '): issues = int(l.split()[1])
+                row = {'case': name, 'exit': cp.returncode, 'issues': issues, 'ok': cp.returncode == 0 and issues == 0, 'details': lines[1:12]}
+                ok_all = ok_all and row['ok']; geometry.append(row)
+                print('%-34s %s exit=%s issues=%s' % (name, 'OK' if row['ok'] else 'FAIL', cp.returncode, issues), flush=True)
     with open(os.path.join(out, 'report.json'), 'w', encoding='utf-8') as f:
-        json.dump({'ok': ok_all, 'exe': exe, 'out': out, 'cases': report}, f, ensure_ascii=False, indent=1)
-    print('UI_SMOKE', 'PASS' if ok_all else 'FAIL', 'cases=%d' % len(report), 'out=' + out)
+        json.dump({'ok': ok_all, 'exe': exe, 'out': out, 'cases': report, 'geometry': geometry}, f, ensure_ascii=False, indent=1)
+    print('UI_SMOKE', 'PASS' if ok_all else 'FAIL', 'screens=%d' % len(report), 'geometry=%d' % len(geometry), 'out=' + out)
     return 0 if ok_all else 1
 
 if __name__ == '__main__':

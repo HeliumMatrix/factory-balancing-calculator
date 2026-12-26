@@ -1455,6 +1455,7 @@ protected:
         QWidget::resizeEvent(e);
         relayoutKpis(width() < S(1240));   // narrow windows/screens: KPI cards wrap to a readable 2×2 grid
         if (m_leftCard) m_leftCard->setFixedWidth(qMin(S(360), qMax(S(280), int(width() * 0.34))));
+        QTimer::singleShot(0, this, [this]() { refreshTargetText(); });   // after the layout has applied the new width
     }
 private:
     void relayoutKpis(bool narrow) {
@@ -1516,12 +1517,27 @@ private:
         m_targetId = id;
         const ItemInfo& inf = m_pack->info(id);
         QString display = inf.primary().isEmpty() ? id : inf.primary();
-        m_targetButton->setIcon(fbcItemIcon(*m_pack, id, S(38)));
-        m_targetButton->setText(QStringLiteral("  %1    ▾").arg(display));
+        m_targetIcon = fbcItemIcon(*m_pack, id, S(38));
+        m_targetDisplayFull = display;
+        refreshTargetText();
         if (!inf.hasZh) m_targetMeta->setText(QStringLiteral("%1  ·  该数据包缺少中文译名，暂显示原文").arg(id));
         else if (inf.zhFromOfficialWiki) m_targetMeta->setText(QStringLiteral("%1  ·  中文名来自 Official Factorio Wiki（rev %2）").arg(id).arg(inf.zhSourceRevision));
         else m_targetMeta->setText(QStringLiteral("%1  ·  已汉化").arg(id));
         if (plan) runPlan();
+    }
+    // Long English names (e.g. Evospace at 125%) are elided with an ellipsis instead of being hard-clipped; full name stays in the tooltip.
+    void refreshTargetText() {
+        if (!m_targetButton) return;
+        m_targetButton->setIcon(m_targetIcon);
+        if (m_targetDisplayFull.isEmpty()) return;
+        QFont f(QStringLiteral("Microsoft YaHei UI")); f.setPixelSize(S(14)); f.setBold(true);
+        const QFontMetrics fm(f);
+        const QString prefix = QStringLiteral("  "), suffix = QStringLiteral("    ▾");
+        const int iconW = m_targetIcon.isNull() ? 0 : S(38) + S(6);
+        const int avail = qMax(S(40), m_targetButton->contentsRect().width() - iconW - fm.horizontalAdvance(suffix) - fm.horizontalAdvance(prefix) - S(8));
+        const QString shown = fm.elidedText(m_targetDisplayFull, Qt::ElideRight, avail);
+        m_targetButton->setText(prefix + shown + suffix);
+        m_targetButton->setToolTip(QStringLiteral("%1\n%2").arg(m_targetDisplayFull, shown != m_targetDisplayFull ? QStringLiteral("名称较长已省略显示；完整名称见上。点击打开配方书") : QStringLiteral("点击打开配方书选择目标物品")));
     }
     void openBook() {
         RecipeBookDialog dlg(m_pack, m_targetId, this);
@@ -1804,6 +1820,8 @@ private:
     QString m_root;
     const PackData* m_pack;
     QString m_targetId;
+    QString m_targetDisplayFull;
+    QIcon m_targetIcon;
     QPushButton* m_targetButton = nullptr;
     QLabel* m_targetMeta = nullptr;
     QDoubleSpinBox* m_qty = nullptr;
@@ -2014,6 +2032,57 @@ private:
     QStringList m_labels;
     QStackedWidget* m_stack = nullptr;
 };
+
+
+static QStringList fbcAuditWidgetText(QWidget* root) {
+    QStringList issues;
+    const QRect rootRect = root->rect();
+    const QFontMetrics rootFm(root->font());
+    Q_UNUSED(rootFm);
+    for (QWidget* w : root->findChildren<QWidget*>()) {
+        if (!w->isVisible() || w->size().isEmpty()) continue;
+        const QString cls = QString::fromLatin1(w->metaObject()->className());
+        const QString obj = w->objectName();
+        const QRect r(w->mapTo(root, QPoint(0, 0)), w->size());
+        auto* lab = qobject_cast<QLabel*>(w);
+        auto* btn = qobject_cast<QPushButton*>(w);
+        auto* combo = qobject_cast<QComboBox*>(w);
+        auto* chk = qobject_cast<QCheckBox*>(w);
+        if (lab && !lab->text().isEmpty() && !lab->pixmap()) {
+            const QFontMetrics fm(lab->font());
+            const QRect cr = lab->contentsRect();
+            if (lab->wordWrap()) {
+                const int needH = fm.boundingRect(QRect(0, 0, qMax(1, cr.width()), 100000), Qt::TextWordWrap | Qt::TextExpandTabs, lab->text()).height();
+                if (needH > cr.height() + 2) issues << QStringLiteral("LABEL_VCLIP %1#%2 needH=%3 haveH=%4 text=%5").arg(cls, obj).arg(needH).arg(cr.height()).arg(lab->text().left(34).replace(QLatin1Char('\n'), QLatin1Char(' ')));
+            } else {
+                int t = fm.horizontalAdvance(lab->text());
+                if (cr.width() + 1 < t) issues << QStringLiteral("LABEL_HCLIP %1#%2 needW=%3 haveW=%4 text=%5").arg(cls, obj).arg(t).arg(cr.width()).arg(lab->text().left(40));
+            }
+        } else if (btn && !btn->text().isEmpty()) {
+            const QFontMetrics fm(btn->font());
+            const int iconW = btn->icon().isNull() ? 0 : btn->iconSize().width() + 6;
+            const int needW = fm.horizontalAdvance(btn->text()) + iconW;
+            const QRect cr = btn->contentsRect();
+            if (needW > cr.width() + 2) issues << QStringLiteral("BUTTON_HCLIP %1#%2 needW=%3 haveW=%4 text=%5").arg(cls, obj).arg(needW).arg(cr.width()).arg(btn->text().left(36));
+        } else if (combo) {
+            const QFontMetrics fm(combo->font());
+            const int needW = fm.horizontalAdvance(combo->currentText()) + 34;
+            if (needW > combo->width() + 2) issues << QStringLiteral("COMBO_HCLIP %1#%2 needW=%3 haveW=%4 text=%5").arg(cls, obj).arg(needW).arg(combo->width()).arg(combo->currentText().left(36));
+        } else if (chk) {
+            const QFontMetrics fm(chk->font());
+            const int needW = fm.horizontalAdvance(chk->text()) + S(26);
+            if (needW > chk->width() + 2) issues << QStringLiteral("CHECK_HCLIP %1#%2 needW=%3 haveW=%4 text=%5").arg(cls, obj).arg(needW).arg(chk->width()).arg(chk->text().left(36));
+        }
+        // Widgets outside the window: scroll-area content is intentionally allowed to extend below its viewport.
+        bool inScroll = false;
+        for (QWidget* p = w->parentWidget(); p && p != root; p = p->parentWidget()) if (qobject_cast<QAbstractScrollArea*>(p)) { inScroll = true; break; }
+        if (!rootRect.contains(r) && !inScroll) {
+            issues << QStringLiteral("OUTSIDE_WINDOW %1#%2 at=(%3,%4) size=%5x%6").arg(cls, obj).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+        }
+    }
+    issues.removeDuplicates();
+    return issues;
+}
 
 // ---------------------------------------------------------------- Main window
 class MainWindow : public QMainWindow {
@@ -2239,6 +2308,14 @@ public:
     }
     QString heroTitleText() const { return windowTitle(); }
     QWidget* preferencesForPreview() { return new PreferencesDialog(m_scale, m_dark, m_splitPacks, m_shortcuts, this); }
+    QString uiGeometryReport() const {
+        QStringList lines;
+        lines << QStringLiteral("WINDOW %1x%2 variant=%3 scale=%4 dark=%5 tabs=%6").arg(width()).arg(height()).arg(currentVariant()).arg(m_scale).arg(m_dark ? 1 : 0).arg(m_tabs->count());
+        const QStringList issues = fbcAuditWidgetText(const_cast<MainWindow*>(this));
+        lines << QStringLiteral("ISSUES %1").arg(issues.size());
+        for (const QString& s : issues) lines << s;
+        return lines.join(QLatin1Char('\n')) + QLatin1Char('\n');
+    }
     bool runSelftest(QString& report) {
         report += QStringLiteral("ROOT %1\nPACKS %2\nSCALE %3\n").arg(m_root).arg(m_tabs->count()).arg(m_scale);
         bool ok = true;
@@ -2702,7 +2779,7 @@ int main(int argc, char** argv) {
     QCoreApplication::setOrganizationName(QStringLiteral("FactoryBalancingCalculator"));
     QCoreApplication::setApplicationName(QStringLiteral("FactoryBalancingCalculatorQtPrototype"));
 
-    QString explicitRoot, screenshotPath, dialogScreenshotPath, reportPath, packKey, viewName, bookViewName, settingsScreenshotPath;
+    QString explicitRoot, screenshotPath, dialogScreenshotPath, reportPath, packKey, viewName, bookViewName, settingsScreenshotPath, uiReportPath;
     int settingsTab = 0;
     double forcedScale = -1.0;
     int forcedDark = -1;
@@ -2719,6 +2796,7 @@ int main(int argc, char** argv) {
         else if (args[i] == QStringLiteral("--book-view") && i + 1 < args.size()) bookViewName = args[++i].toLower();
         else if (args[i] == QStringLiteral("--settings-screenshot") && i + 1 < args.size()) settingsScreenshotPath = args[++i];
         else if (args[i] == QStringLiteral("--settings-tab") && i + 1 < args.size()) settingsTab = args[++i].toInt();
+        else if (args[i] == QStringLiteral("--ui-report") && i + 1 < args.size()) uiReportPath = args[++i];
         else if (args[i] == QStringLiteral("--pack") && i + 1 < args.size()) packKey = args[++i];
         else if (args[i] == QStringLiteral("--report") && i + 1 < args.size()) reportPath = args[++i];
     }
@@ -2796,7 +2874,13 @@ int main(int argc, char** argv) {
         return ok ? 0 : 1;
     }
     win.show();
-    if (!settingsScreenshotPath.isEmpty()) {
+    if (!uiReportPath.isEmpty()) {
+        QTimer::singleShot(1600, &win, [&]() {
+            QFile f(uiReportPath);
+            if (f.open(QIODevice::WriteOnly | QIODevice::Text)) { QTextStream ts(&f); ts.setEncoding(QStringConverter::Utf8); ts << win.uiGeometryReport(); }
+            app.quit();
+        });
+    } else if (!settingsScreenshotPath.isEmpty()) {
         QTimer::singleShot(900, &win, [&]() {
             auto* dlg = win.preferencesForPreview();
             if (auto* tabs = dlg->findChild<QTabWidget*>(QStringLiteral("prefsTabs"))) tabs->setCurrentIndex(qBound(0, settingsTab, tabs->count() - 1));

@@ -313,6 +313,15 @@ cmake --build cpp/build/mingw
 - **验证**：GCC13/Qt6.8.3 构建通过；CTest 2/2 passed（约 13s，旧断言全部保持）；旧 Python 113 tests OK；`python tools/ui_smoke.py` **UI_SMOKE PASS cases=16**（尺寸示例：DSP 100% 1480×920、125% 1850×1150、160% 2368×1472；设置 100% 700×612、125% 875×758）。
 - **说明/未完成**：本轮完成的是自动化可读性与渲染冒烟 + 代码级响应式修补，未进行真实桌面人工逐像素审美验收，也没有接截图 OCR/控件矩形重叠报告；旧未调用的 `SettingsDialog` 仍保留作历史代码；快捷键冲突目前仍按“先到先得”提示，未做行内冲突高亮；网格名称两行省略委托未单独实现（已有 tooltip 与完整名称列在列表视图）。
 
+### v0.41 真实窗口审批与控件裁切审计（2026-12-26，goal round 1）
+
+- **目标与审批**：创建持续优化目标；按用户要求通过电脑控制授权打开最新构建真实窗口，但发现窗口已被其他会话操作（选中页签变化）且截图报尺寸变化中，未再发送点击/按键、未关闭窗口，后续继续离屏验证。
+- **可重复控件裁切审计**：CLI 新增 `--ui-report <txt>`；`MainWindow::uiGeometryReport()` 遍历可见控件，按 QFontMetrics 检查 QLabel（单行/换行高度）、QPushButton、QCheckBox、QComboBox 的实际文字宽度，并检查非滚动区控件是否越出窗口。报告输出 WINDOW/ISSUES 明细。
+- **审计发现并修复**：Evospace「Aluminium Block」在 125% 夜间需要 450px 而目标按钮仅 392px、100%/160% 同样裁切；Satisfactory「Portable Miner」125% 也裁切。`PackPage` 现在保存目标完整名称与图标，`refreshTargetText()` 用 QFontMetrics::elidedText 按按钮实际 contentsRect 扣掉图标、箭头、前后缀与安全边距后省略显示，完整名称放入 tooltip，并在 resizeEvent 布局完成后用零延时刷新。
+- **冒烟扩展**：`tools/ui_smoke.py` 新增几何矩阵（9 个游戏 × 100%浅/125%深/160%浅 = 27 项），每项要求退出码 0 且报告 ISSUES 0。快速模式含 10 张截图 + 27 项几何全部 PASS；完整模式另含 6 张高缩放/暗色截图。
+- **验证环境说明**：因真实窗口仍占用 `cpp/build/mingw/fbc_qt.exe` 导致链接 Permission denied，本轮在独立临时目录 `D:/tmp/fbc_build_r1` Release 构建并验证：`FBC_ROOT=<repo> QT_QPA_PLATFORM=offscreen fbc_qt.exe --selftest` 退出0、SELFTEST PASS；`python tools/ui_smoke.py --exe D:/tmp/fbc_build_r1/fbc_qt.exe --quick` → screens=10 geometry=27 全 PASS。默认构建目录需关闭占用窗口后执行 `cmake --build cpp/build/mingw` 更新。
+- **局限**：审计只覆盖主窗口当前页，不含打开中的模态对话框与逐像素审美；夜间/弹窗仍依靠渲染冒烟与人工观感。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。
