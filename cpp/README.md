@@ -457,6 +457,13 @@ cmake --build cpp/build/mingw
 - **自检**：英文模式同时断言摘要含 `[Balancing Calculator`、`Game: `、`New buildings: `、`Building list:`、`Offline calculation`；默认中文摘要原断言（含样例 198 字符）全部保持。默认构建重编成功，SELFTEST PASS（LANGUAGE shell preview english=ok chinese=ok）。
 - **仍为 Preview**：设置/关于/获取提示/部分 tooltip 与旧帮助仍中文；其余游戏汉化、卡死更多边界压测尚未完成。
 
+### v0.60 新反馈目标 round 14：设置窗口英文预览与高度自适应（2026-12-26）
+
+- **设置英文**：PreferencesDialog 窗口标题、三页签（Appearance & scale / Shortcuts & controls / About）、界面缩放标题与说明、预览文本、配方书/页签分组标题与拆分复选框、底部说明、Reset defaults/Cancel/Apply 均已英文化；主题卡片和快捷键行/关于正文仍为中文，继续标注 Preview。
+- **英文实测裁切修复**：审计发现英文设置页 4 处溢出（缩放说明/预览 QLabel 高度不足、拆分复选框英文过长、分组说明被压扁）；已将缩放说明最小高调到 S(58)、预览 S(84)、英文复选框缩为「Split every recipe book into its own tab」、分组说明 minHeight S(44)。
+- **设置窗口高度自适应**：内容变高后对话框曾达 879/1093/1380px；外观页放入无边框 QScrollArea，并设首选高度 S(880)（上限为可用屏幕高-S(24)，最小 S(520)）。100%离屏得到 700×776，125%深色 875×770，160%浅色 1120×832，内容超出时在页内滚动而非撑出屏幕。
+- **验证**：默认构建重建成功；中文/英文外观页 100%、英文125%深色、160%浅色对话框几何审计 **ISSUES 0**；SELFTEST PASS（SETTINGS tabs=3 aboutGlossary=ok；LANGUAGE 等保持）。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

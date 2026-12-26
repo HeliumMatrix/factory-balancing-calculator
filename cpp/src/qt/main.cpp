@@ -811,15 +811,18 @@ class PreferencesDialog : public QDialog {
 public:
     PreferencesDialog(double initialScale, bool initialDark, bool initialSplit, const QMap<QString, QString>& shortcuts, QWidget* parent = nullptr, const QString& initialLang = QStringLiteral("zh"))
         : QDialog(parent), m_dark(initialDark), m_shortcuts(shortcuts), m_lang(initialLang) {
-        setWindowTitle(QStringLiteral("设置"));
+        setWindowTitle(fbcT(QStringLiteral("设置"), QStringLiteral("Settings")));
         setModal(true);
         int prefW = S(700);
         if (QScreen* scr = QGuiApplication::primaryScreen()) { const QRect a = scr->availableGeometry(); if (a.width() >= 1024) prefW = qMin(prefW, a.width() - S(48)); }
         setFixedWidth(qMax(S(560), prefW));
+        int prefH = S(880);
+        if (QScreen* scr = QGuiApplication::primaryScreen()) { const QRect a = scr->availableGeometry(); if (a.height() >= 700) prefH = qMin(prefH, a.height() - S(24)); }
+        setMinimumHeight(qMax(S(520), prefH)); setMaximumHeight(qMax(S(520), prefH));   // tall translated content scrolls inside the first tab instead of overflowing the screen
         auto* root = new QVBoxLayout(this);
         root->setContentsMargins(S(24), S(22), S(24), S(20));
         root->setSpacing(S(12));
-        auto* title = new QLabel(QStringLiteral("设置"));
+        auto* title = new QLabel(fbcT(QStringLiteral("设置"), QStringLiteral("Settings")));
         title->setStyleSheet(QStringLiteral("color:%1;font-size:%2px;font-weight:800;").arg(fbcC(QStringLiteral("#0f172a"), QStringLiteral("#f1f5f9"))).arg(S(24)));
         root->addWidget(title);
         auto* tabs = new QTabWidget;
@@ -883,16 +886,16 @@ public:
         sc->setContentsMargins(S(18), S(14), S(18), S(16));
         sc->setSpacing(S(8));
         auto* scaleHead = new QHBoxLayout;
-        scaleHead->addWidget(sectionTitle(QStringLiteral("界面缩放")));
+        scaleHead->addWidget(sectionTitle(fbcT(QStringLiteral("界面缩放"), QStringLiteral("Interface scale"))));
         scaleHead->addStretch(1);
         m_valueLabel = new QLabel(QStringLiteral("%1%").arg(qRound(initialScale * 100)));
         m_valueLabel->setStyleSheet(QStringLiteral("color:%1;font-size:%2px;font-weight:800;").arg(fbcC(QStringLiteral("#4338ca"), QStringLiteral("#a5b4fc"))).arg(S(18)));
         scaleHead->addWidget(m_valueLabel);
         sc->addLayout(scaleHead);
-        auto* desc = new QLabel(QStringLiteral("统一调整字体、图标、间距与控件尺寸；只在设置中手动调整。鼠标滚轮不会改动这里的滑杆或主界面的数量/设备下拉框（防止滚动页面时误改）。"));
+        auto* desc = new QLabel(fbcT(QStringLiteral("统一调整字体、图标、间距与控件尺寸；只在设置中手动调整。鼠标滚轮不会改动这里的滑杆或主界面的数量/设备下拉框（防止滚动页面时误改）。"), QStringLiteral("Scales fonts, icons, spacing and controls together; adjusted only here. The mouse wheel never changes this slider or quantity/device controls (prevents accidental edits while scrolling).")));
         desc->setObjectName(QStringLiteral("hint"));
         desc->setWordWrap(true);
-        desc->setMinimumHeight(S(42));   // two wrapped lines were otherwise squeezed to a single 18px line inside the tab page
+        desc->setMinimumHeight(S(58));   // wrapped lines vary by language; never squeeze inside tab page were otherwise squeezed to a single 18px line inside the tab page
         sc->addWidget(desc);
         m_slider = new QSlider(Qt::Horizontal);
         m_slider->setObjectName(QStringLiteral("scaleSlider"));
@@ -920,9 +923,9 @@ public:
         m_previewBox->setObjectName(QStringLiteral("previewBox"));
         auto* pv = new QVBoxLayout(m_previewBox);
         pv->setContentsMargins(S(16), S(12), S(16), S(12));
-        m_preview = new QLabel(QStringLiteral("配平结果预览 · 新增 6 座建筑 · 建材 70\n齿轮 ×10  →  装配机 ×2、熔炉 ×2、矿机 ×2"));
+        m_preview = new QLabel(fbcT(QStringLiteral("配平结果预览 · 新增 6 座建筑 · 建材 70\n齿轮 ×10  →  装配机 ×2、熔炉 ×2、矿机 ×2"), QStringLiteral("Plan preview · 6 new buildings · 70 materials\nGear ×10  →  Assembler ×2, Smelter ×2, Miner ×2")));
         m_preview->setWordWrap(true);
-        m_preview->setMinimumHeight(S(58));
+        m_preview->setMinimumHeight(S(84));
         m_preview->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::MinimumExpanding);
         pv->addWidget(m_preview);
         sc->addWidget(m_previewBox);
@@ -933,17 +936,23 @@ public:
         auto* tc = new QVBoxLayout(tabCard);
         tc->setContentsMargins(S(18), S(14), S(18), S(16));
         tc->setSpacing(S(8));
-        tc->addWidget(sectionTitle(QStringLiteral("配方书 / 页签分组")));
-        m_split = new QCheckBox(QStringLiteral("允许全部拆分显示（多星球、多配方书、同游戏 Mod 各自独立成页签）"));
+        tc->addWidget(sectionTitle(fbcT(QStringLiteral("配方书 / 页签分组"), QStringLiteral("Recipe books / tab grouping"))));
+        m_split = new QCheckBox(fbcT(QStringLiteral("允许全部拆分显示（多星球、多配方书、同游戏 Mod 各自独立成页签）"), QStringLiteral("Split every recipe book into its own tab")));
         m_split->setChecked(initialSplit);
         tc->addWidget(m_split);
         auto* splitDesc = new QLabel(QStringLiteral("默认关闭：同属一个游戏的多个配方书会合并为一个页签，在页签下方的「配方书」下拉框中切换（例如 Mindustry 的塞普罗 / 埃里克尔）。开启后拆成独立页签。Mod 可在数据包中声明 group / group_title 以加入同一分组。"));
         splitDesc->setObjectName(QStringLiteral("hint"));
         splitDesc->setWordWrap(true);
+        splitDesc->setMinimumHeight(S(44));
         tc->addWidget(splitDesc);
         lay->addWidget(tabCard);
         lay->addStretch(1);
-        tabs->addTab(look, QStringLiteral("外观与缩放"));
+        auto* lookScroll = new QScrollArea;
+        lookScroll->setWidgetResizable(true);
+        lookScroll->setFrameShape(QFrame::NoFrame);
+        lookScroll->setStyleSheet(QStringLiteral("QScrollArea{background:transparent;} QScrollArea > QWidget > QWidget{background:transparent;}"));
+        lookScroll->setWidget(look);
+        tabs->addTab(lookScroll, fbcT(QStringLiteral("外观与缩放"), QStringLiteral("Appearance & scale")));
 
         // ---------------- Tab 2: shortcuts and controls
         auto* hot = new QWidget;
@@ -1003,7 +1012,7 @@ public:
         ops->setWordWrap(true);
         ops->setTextInteractionFlags(Qt::TextSelectableByMouse);
         hl->addWidget(ops);
-        tabs->addTab(hot, QStringLiteral("快捷键与操作"));
+        tabs->addTab(hot, fbcT(QStringLiteral("快捷键与操作"), QStringLiteral("Shortcuts & controls")));
 
         // ---------------- Tab 3: about / button glossary
         auto* about = new QWidget;
@@ -1043,22 +1052,22 @@ public:
             "· 图标版权归各游戏开发商所有，仅用于本地非官方工具的识别展示；来源与许可见数据来源与仓库文档。"));
         aboutScroll->setWidget(aboutLabel);
         al->addWidget(aboutScroll, 1);
-        tabs->addTab(about, QStringLiteral("关于"));
+        tabs->addTab(about, fbcT(QStringLiteral("关于"), QStringLiteral("About")));
         root->addWidget(tabs, 1);
 
-        auto* note = new QLabel(QStringLiteral("所有偏好保存在本机 QSettings（FactoryBalancingCalculator），点「应用」后立即生效并在下次启动自动恢复。"));
+        auto* note = new QLabel(fbcT(QStringLiteral("所有偏好保存在本机 QSettings（FactoryBalancingCalculator），点「应用」后立即生效并在下次启动自动恢复。"), QStringLiteral("Preferences are stored locally in QSettings (FactoryBalancingCalculator). Click Apply to take effect now and restore them on next launch.")));
         note->setObjectName(QStringLiteral("hint"));
         note->setWordWrap(true);
         root->addWidget(note);
         auto* btnRow = new QHBoxLayout;
-        auto* reset = new QPushButton(QStringLiteral("恢复默认"));
+        auto* reset = new QPushButton(fbcT(QStringLiteral("恢复默认"), QStringLiteral("Reset defaults")));
         reset->setObjectName(QStringLiteral("dialogButton"));
         reset->setCursor(Qt::PointingHandCursor);
         reset->setToolTip(QStringLiteral("把本窗口所有选项恢复为默认值（浅色、100%、合并页签、默认快捷键），仍需点「应用」才会保存"));
-        auto* cancel = new QPushButton(QStringLiteral("取消"));
+        auto* cancel = new QPushButton(fbcT(QStringLiteral("取消"), QStringLiteral("Cancel")));
         cancel->setObjectName(QStringLiteral("dialogButton"));
         cancel->setCursor(Qt::PointingHandCursor);
-        auto* ok = new QPushButton(QStringLiteral("应用"));
+        auto* ok = new QPushButton(fbcT(QStringLiteral("应用"), QStringLiteral("Apply")));
         ok->setObjectName(QStringLiteral("dialogPrimary"));
         ok->setCursor(Qt::PointingHandCursor);
         btnRow->addWidget(reset);
