@@ -279,10 +279,10 @@ public:
         m_grid->setViewMode(QListView::IconMode);
         m_grid->setResizeMode(QListView::Adjust);
         m_grid->setMovement(QListView::Static);
-        m_grid->setUniformItemSizes(true);
+        m_grid->setUniformItemSizes(false);
         m_grid->setWordWrap(true);
         m_grid->setIconSize(QSize(S(48), S(48)));
-        m_grid->setGridSize(QSize(S(112), S(112)));
+        m_grid->setGridSize(QSize(S(116), S(112)));
         m_grid->setSpacing(S(2));
         m_grid->setSelectionMode(QAbstractItemView::SingleSelection);
         m_grid->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -303,6 +303,7 @@ public:
         }
 
         QVector<QTreeWidgetItem*> order[6];
+        int maxGridTextH = 0;
         for (auto it = pack->items.constBegin(); it != pack->items.constEnd(); ++it) {
             const QString& id = it.key();
             int cat = pack->category.value(id, CatNoRecipe);
@@ -335,12 +336,15 @@ public:
             gItem->setData(Qt::UserRole, id);
             gItem->setData(Qt::UserRole + 1, cat);
             gItem->setTextAlignment(Qt::AlignHCenter | Qt::AlignTop);
-            gItem->setSizeHint(QSize(S(108), S(108)));
+            const int gridTextH = QFontMetrics(m_grid->font()).boundingRect(QRect(0, 0, S(106), 4000), Qt::TextWordWrap | Qt::AlignHCenter, it.value().primary()).height();
+            maxGridTextH = qMax(maxGridTextH, gridTextH);
+            gItem->setSizeHint(QSize(S(112), qMax(S(108), S(68) + gridTextH)));
             gItem->setToolTip(QStringLiteral("%1\nID：%2 · %3").arg(it.value().primary(), id, pack->categoryTitle(cat)));
             if (!it.value().hasZh) gItem->setForeground(QColor(fbcC(QStringLiteral("#b45309"), QStringLiteral("#fbbf24"))));
             m_gridItems.insert(id, gItem);
             order[cat].push_back(child);
         }
+        m_grid->setGridSize(QSize(S(116), qMax(S(112), S(74) + maxGridTextH)));   // enough room for the longest item name (wrapped) in this pack
         for (int c = 0; c < 6; ++c) {
             std::sort(order[c].begin(), order[c].end(), [&](QTreeWidgetItem* a, QTreeWidgetItem* b) {
                 int byName = QString::localeAwareCompare(a->text(0), b->text(0));
@@ -723,6 +727,7 @@ public:
         auto* desc = new QLabel(QStringLiteral("统一调整字体、图标、间距与控件尺寸；只在设置中手动调整。鼠标滚轮不会改动这里的滑杆或主界面的数量/设备下拉框（防止滚动页面时误改）。"));
         desc->setObjectName(QStringLiteral("hint"));
         desc->setWordWrap(true);
+        desc->setMinimumHeight(S(42));   // two wrapped lines were otherwise squeezed to a single 18px line inside the tab page
         sc->addWidget(desc);
         m_slider = new QSlider(Qt::Horizontal);
         m_slider->setObjectName(QStringLiteral("scaleSlider"));
@@ -752,6 +757,8 @@ public:
         pv->setContentsMargins(S(16), S(12), S(16), S(12));
         m_preview = new QLabel(QStringLiteral("配平结果预览 · 新增 6 座建筑 · 建材 70\n齿轮 ×10  →  装配机 ×2、熔炉 ×2、矿机 ×2"));
         m_preview->setWordWrap(true);
+        m_preview->setMinimumHeight(S(58));
+        m_preview->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::MinimumExpanding);
         pv->addWidget(m_preview);
         sc->addWidget(m_previewBox);
         lay->addWidget(scaleCard);
@@ -2779,8 +2786,8 @@ int main(int argc, char** argv) {
     QCoreApplication::setOrganizationName(QStringLiteral("FactoryBalancingCalculator"));
     QCoreApplication::setApplicationName(QStringLiteral("FactoryBalancingCalculatorQtPrototype"));
 
-    QString explicitRoot, screenshotPath, dialogScreenshotPath, reportPath, packKey, viewName, bookViewName, settingsScreenshotPath, uiReportPath;
-    int settingsTab = 0;
+    QString explicitRoot, screenshotPath, dialogScreenshotPath, reportPath, packKey, viewName, bookViewName, settingsScreenshotPath, uiReportPath, uiDialogName;
+    int settingsTab = 0, uiDialogTab = 0;
     double forcedScale = -1.0;
     int forcedDark = -1;
     bool selftest = false;
@@ -2797,6 +2804,8 @@ int main(int argc, char** argv) {
         else if (args[i] == QStringLiteral("--settings-screenshot") && i + 1 < args.size()) settingsScreenshotPath = args[++i];
         else if (args[i] == QStringLiteral("--settings-tab") && i + 1 < args.size()) settingsTab = args[++i].toInt();
         else if (args[i] == QStringLiteral("--ui-report") && i + 1 < args.size()) uiReportPath = args[++i];
+        else if (args[i] == QStringLiteral("--ui-dialog") && i + 1 < args.size()) uiDialogName = args[++i].toLower();
+        else if (args[i] == QStringLiteral("--ui-dialog-tab") && i + 1 < args.size()) uiDialogTab = args[++i].toInt();
         else if (args[i] == QStringLiteral("--pack") && i + 1 < args.size()) packKey = args[++i];
         else if (args[i] == QStringLiteral("--report") && i + 1 < args.size()) reportPath = args[++i];
     }
@@ -2874,7 +2883,26 @@ int main(int argc, char** argv) {
         return ok ? 0 : 1;
     }
     win.show();
-    if (!uiReportPath.isEmpty()) {
+    if (!uiReportPath.isEmpty() && !uiDialogName.isEmpty()) {
+        QTimer::singleShot(900, &win, [&]() {
+            QDialog* dlg = nullptr;
+            if (uiDialogName == QStringLiteral("book")) {
+                PackPage* page = win.pageFor(packKey.isEmpty() ? QStringLiteral("foundry") : packKey);
+                if (page) { auto* b = new RecipeBookDialog(page->pack(), QString(), &win); if (bookViewName == QStringLiteral("grid")) b->setViewMode(1); dlg = b; }
+            } else {
+                dlg = dynamic_cast<QDialog*>(win.preferencesForPreview());
+                if (dlg) if (auto* tabs = dlg->findChild<QTabWidget*>(QStringLiteral("prefsTabs"))) tabs->setCurrentIndex(qBound(0, uiDialogTab, tabs->count() - 1));
+            }
+            if (!dlg) { app.quit(); return; }
+            dlg->show();
+            QTimer::singleShot(900, dlg, [&, dlg]() {
+                const QStringList issues = fbcAuditWidgetText(dlg);
+                QFile f(uiReportPath);
+                if (f.open(QIODevice::WriteOnly | QIODevice::Text)) { QTextStream ts(&f); ts.setEncoding(QStringConverter::Utf8); ts << QStringLiteral("DIALOG %1 %2x%3 scale=%4 dark=%5\nISSUES %6\n").arg(uiDialogName).arg(dlg->width()).arg(dlg->height()).arg(gScale).arg(fbcDarkRef() ? 1 : 0).arg(issues.size()); for (const QString& s : issues) ts << s << QLatin1Char('\n'); }
+                dlg->close(); app.quit();
+            });
+        });
+    } else if (!uiReportPath.isEmpty()) {
         QTimer::singleShot(1600, &win, [&]() {
             QFile f(uiReportPath);
             if (f.open(QIODevice::WriteOnly | QIODevice::Text)) { QTextStream ts(&f); ts.setEncoding(QStringConverter::Utf8); ts << win.uiGeometryReport(); }

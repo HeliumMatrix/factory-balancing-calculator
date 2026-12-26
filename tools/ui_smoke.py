@@ -45,7 +45,7 @@ def main():
         from PIL import Image
     except Exception as e:
         print('Pillow is required for image sanity checks:', e, file=sys.stderr); return 2
-    env = dict(os.environ); env['QT_QPA_PLATFORM'] = 'offscreen'; env['PYTHONUTF8'] = '1'
+    env = dict(os.environ); env['QT_QPA_PLATFORM'] = 'offscreen'; env['PYTHONUTF8'] = '1'; env['FBC_ROOT'] = ROOT
     qt = r'D:/devtools/Qt/6.8.3/mingw_64/bin'; mingw = r'D:/devtools/Qt/Tools/mingw1310_64/bin'
     if os.path.isdir(qt): env['PATH'] = mingw + os.pathsep + qt + os.pathsep + env.get('PATH', '')
     report = []
@@ -91,6 +91,23 @@ def main():
                 row = {'case': name, 'exit': cp.returncode, 'issues': issues, 'ok': cp.returncode == 0 and issues == 0, 'details': lines[1:12]}
                 ok_all = ok_all and row['ok']; geometry.append(row)
                 print('%-34s %s exit=%s issues=%s' % (name, 'OK' if row['ok'] else 'FAIL', cp.returncode, issues), flush=True)
+        dialog_cases = []
+        for pack, view, scale, theme in [('foundry', 'list', 100, 'light'), ('foundry', 'list', 125, 'dark'), ('dsp', 'grid', 100, 'light'), ('dsp', 'grid', 125, 'dark'), ('dsp', 'grid', 160, 'light'), ('factorio', 'list', 160, 'dark')]:
+            dialog_cases.append(('dlg_book_%s_%s_%s_%s' % (pack, view, scale, theme), ['--pack', pack, '--book-view', view, '--scale', str(scale), '--theme', theme, '--ui-dialog', 'book']))
+        for tab, scale, theme in [(0, 100, 'light'), (1, 100, 'light'), (2, 100, 'light'), (0, 100, 'dark'), (0, 125, 'dark'), (1, 125, 'dark'), (0, 160, 'light'), (2, 160, 'dark')]:
+            dialog_cases.append(('dlg_prefs_%s_%s_%s' % (tab, scale, theme), ['--scale', str(scale), '--theme', theme, '--ui-dialog', 'prefs', '--ui-dialog-tab', str(tab)]))
+        for name, extra in dialog_cases:
+            txt = os.path.join(out, name + '.txt')
+            if os.path.exists(txt): os.remove(txt)
+            cp = subprocess.run([exe, '--root', ROOT] + extra + ['--ui-report', txt], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=45)
+            issues, lines = None, []
+            if cp.returncode == 0 and os.path.exists(txt):
+                lines = open(txt, encoding='utf-8').read().splitlines()
+                for l in lines:
+                    if l.startswith('ISSUES '): issues = int(l.split()[1])
+            row = {'case': name, 'exit': cp.returncode, 'issues': issues, 'ok': cp.returncode == 0 and issues == 0, 'details': lines[1:12]}
+            ok_all = ok_all and row['ok']; geometry.append(row)
+            print('%-34s %s exit=%s issues=%s' % (name, 'OK' if row['ok'] else 'FAIL', cp.returncode, issues), flush=True)
     with open(os.path.join(out, 'report.json'), 'w', encoding='utf-8') as f:
         json.dump({'ok': ok_all, 'exe': exe, 'out': out, 'cases': report, 'geometry': geometry}, f, ensure_ascii=False, indent=1)
     print('UI_SMOKE', 'PASS' if ok_all else 'FAIL', 'screens=%d' % len(report), 'geometry=%d' % len(geometry), 'out=' + out)

@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第四轮（v0.42，goal round 2）**：对话框裁切审计落地（`--ui-dialog book|prefs [--ui-dialog-tab N]`）。修复设置外观页缩放说明被压成一行（minHeight S42）以及预览文字被挤到4px（minHeight S58/Expanding）；图标网格按最长名称换行动态计算 gridSize。ui_smoke 设置 FBC_ROOT 后完整矩阵 PASS：screens=16 geometry=41（含14项对话框），临时构建 selftest PASS。待办同下；默认构建仍被运行窗口占用。
+>
 > **2026-12-26 第三轮（v0.41，goal round 1）**：新增 `--ui-report` 控件文字裁切/越界审计与 `tools/ui_smoke.py` 27 项几何矩阵；发现并修复 Evospace/Satisfactory 长目标名在目标按钮被硬裁切（改为省略号+完整 tooltip）。因审批后打开的真实窗口仍被其他会话占用，链接默认构建目录失败，本轮验证使用独立构建 `D:/tmp/fbc_build_r1`（selftest PASS、screens=10 geometry=27 全 PASS）；合并前需关闭占用窗口并重建 `cpp/build/mingw`。真实窗口截图仍受 WINDOW_CHANGED 限制，未发送输入。
 >
 > **2026-12-26 第二轮续作（v0.40 UI 打磨，接在 v0.39 之后）**：新增 `tools/ui_smoke.py` 16 项离屏冒烟矩阵全部 PASS；PackHost 页面纵向滚动兜底、StatCard 长数值自动缩字、窄宽度 KPI 2×2、左配置卡宽度夹紧；配方书分类胶囊 FlowLayout 自动换行与选中同步/Enter 确认；设置宽度钳制与 QKeySequenceEdit 样式；夜间选中文字对比度修正；页签拖动顺序 `tabOrderV1` 持久化；CLI 新增 `--settings-screenshot/--settings-tab`。CTest 2/2 passed（Qt selftest 约13s）、旧 Python 113 tests OK。仍未做真实桌面人工审美验收/控件矩形重叠自动报告，详见 cpp/README.md v0.40。

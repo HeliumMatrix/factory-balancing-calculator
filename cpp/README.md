@@ -322,6 +322,16 @@ cmake --build cpp/build/mingw
 - **验证环境说明**：因真实窗口仍占用 `cpp/build/mingw/fbc_qt.exe` 导致链接 Permission denied，本轮在独立临时目录 `D:/tmp/fbc_build_r1` Release 构建并验证：`FBC_ROOT=<repo> QT_QPA_PLATFORM=offscreen fbc_qt.exe --selftest` 退出0、SELFTEST PASS；`python tools/ui_smoke.py --exe D:/tmp/fbc_build_r1/fbc_qt.exe --quick` → screens=10 geometry=27 全 PASS。默认构建目录需关闭占用窗口后执行 `cmake --build cpp/build/mingw` 更新。
 - **局限**：审计只覆盖主窗口当前页，不含打开中的模态对话框与逐像素审美；夜间/弹窗仍依靠渲染冒烟与人工观感。
 
+### v0.42 对话框裁切审计与图标网格自适应（2026-12-26，goal round 2）
+
+- **审计扩展到模态对话框**：CLI 新增 `--ui-dialog book|prefs` 与 `--ui-dialog-tab N`，复用 `fbcAuditWidgetText` 检查配方书/设置窗口文字。配方书 7 组（`--ui-report` 报告均 ISSUES 0）。
+- **修复设置页真实裁切**：
+  - `PreferencesDialog` 外观页缩放说明长文本（needH 24/30/39px，实得仅 18/21/26px 一行）被压扁；设置 `desc->setMinimumHeight(S(42))` 后消除。
+  - 修复该说明后暴露出预览 QLabel 仅得 4px 高（needH 35/43/56px）；给新对话框 `m_preview` 设置 `setMinimumHeight(S(58))` 与 Expanding/MinimumExpanding 策略，对话框自然高度 100% 666、125% 827、160% 1042；三页在各缩放/主题下复测 ISSUES 0。
+- **图标网格名称自适应**：`RecipeBookDialog` 不再强制 `setUniformItemSizes(true)`；用 QFontMetrics 估算每种物品名称在 S(106)px 宽下换行高度，逐项设置高度并在包内取最大值统一 gridSize（宽 S(116)，高 max(S(112), S(74)+maxTextH)），避免英文长名称第三行被裁切；图标仍为真实 48px，未汉化琥珀色与 tooltip 保留。
+- **冒烟脚本完善**：`ui_smoke.py` 始终给子进程设 `FBC_ROOT=ROOT`（临时构建也能找到 packs）；几何矩阵新增 14 项对话框审计。完整运行结果：**UI_SMOKE PASS screens=16 geometry=41**（27 主窗口 + 14 对话框全 issues=0）；临时构建 `D:/tmp/fbc_build_r1` 的离屏 selftest 再次退出0/SELFTEST PASS。
+- **说明**：默认 `cpp/build/mingw/fbc_qt.exe` 仍被此前审批后打开的真实窗口占用，未关闭它；最新源码只在临时构建验证，提交后需关闭占用窗口重建默认目录。仍缺真实桌面逐张审美验收与网格自定义 delegate 的像素级测试。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。
