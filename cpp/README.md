@@ -444,6 +444,13 @@ cmake --build cpp/build/mingw
 - **英文布局实测修复**：首次英文几何审计在 DSP100%、Evospace125%深色、Mindustry160%、FOUNDRY100%深色均发现 6 处裁切：主标题/副标题/页脚过长、Target increase (net per cycle)、Include building materials…、Tip…。缩短英文文案为 Factory Balancer、Offline balancing for factory games · read-only、Target increase / cycle、Also plan material lines（完整说明移入 tooltip）、Enter / Generate = refresh、紧凑页脚后，四组均 **ISSUES 0**，中文界面不受影响。
 - **验证**：默认构建重建成功；selftest PASS（LANGUAGE shell preview english=ok chinese=ok；全部中文断言保持）。英文仍为 Preview：配方书/设置其余/关于/获取提示/摘要正文等尚未翻译，后续继续。
 
+### v0.58 新反馈目标 round 10：配方书英文预览与英文布局审计（2026-12-26）
+
+- **RecipeBookDialog 英文**：窗口标题/标题/统计副标题/搜索占位、列表视图/Icon grid、Multi-select、8 个筛选胶囊（All/Final/Intermediate/Natural/Buildings/Combat units/No recipe/Special）、表头 Item/ID/Category、按游戏分类英文标题（新增 `fbcUiCategoryTitle`）、未汉化标记、阶段目标等级、双击提示、Cancel/Use this item、多选/单选已选提示等均走 fbcT。中文默认输出保持不变。
+- **英文弹窗几何审计**：`--ui-language en --ui-dialog book`：FOUNDRY 列表 100%浅色、DSP 图标网格 125%深色、Mindustry 列表 160%浅色均 **ISSUES 0**。
+- **自检**：默认构建重建成功；SELFTEST PASS（BOOK/MULTI/LANGUAGE 等旧断言全部通过）。
+- **仍为 Preview**：配方书部分长 tooltip（分类解释、中文名来源说明等）、设置其余卡片、关于页、获取提示、方案摘要正文等仍是中文，后续继续补齐；核心新反馈项均已有落地版本，目标仍需收尾英文完整度后再评估完成。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第二十轮（v0.58，新反馈目标 round 10）**：RecipeBookDialog 英文预览覆盖标题/搜索/视图/多选/筛选胶囊/分类分组/表头/按钮/已选提示；英文配方书三组几何审计 ISSUES0；默认构建重建 selftest PASS。剩余 Preview 多为 tooltip/设置关于/提示/摘要正文。提交 v0.58。
+>
 > **2026-12-26 第十九轮（v0.57，新反馈目标 round 9）**：英文预览扩展至 PackPage 主配平页左栏/结果标题/KPI/表头/明细与流向页签；新增 --ui-language en 审计；修复英文长文案6处裁切，四组英文几何审计 ISSUES0；selftest PASS。仍为 Preview，配方书/设置其余/关于/获取提示/摘要正文待译。提交 v0.57。
 >
 > **2026-12-26 第十八轮（v0.56，新反馈目标 round 8）**：新增首次启动 LanguageDialog（zh完整/English Preview，QSettings uiLanguage）与设置语言卡片，应用即时刷新外壳；英文目前仅主窗外壳（标题/副标题/徽章/Settings/Data sources/Reorder/页脚）及语言卡双语，其余内部文案仍待抽取，明确标 Preview。selftest LANGUAGE shell preview english=ok chinese=ok PASS，默认构建重编。

@@ -62,6 +62,18 @@ static int S(double v);
 static QString gUiLang = QStringLiteral("zh");
 static bool fbcEnglishUi() { return gUiLang == QStringLiteral("en"); }
 static QString fbcT(const QString& zh, const QString& en) { return fbcEnglishUi() ? en : zh; }
+static QString fbcUiCategoryTitle(const PackData& pack, int cat) {
+    if (!fbcEnglishUi()) return pack.categoryTitle(cat);
+    switch (cat) {
+    case CatFinal: return QStringLiteral("Final products / targets");
+    case CatIntermediate: return QStringLiteral("Intermediates");
+    case CatNatural: return QStringLiteral("Natural resources");
+    case CatMachine: return QStringLiteral("Buildings & machines");
+    case CatUnit: return QStringLiteral("Combat units (RTS)");
+    case CatSpecial: return QStringLiteral("Special acquisition");
+    default: return QStringLiteral("No recipe");
+    }
+}
 
 // First-run language chooser. Bilingual labels are intentional: the user may not read Chinese or English yet.
 class LanguageDialog : public QDialog {
@@ -232,7 +244,7 @@ class RecipeBookDialog : public QDialog {
 public:
     RecipeBookDialog(const PackData* pack, const QString& initial, QWidget* parent = nullptr, const QStringList& initiallyChecked = QStringList(), bool startMulti = false)
         : QDialog(parent), m_pack(pack), m_multi(startMulti), m_checkIds(initiallyChecked) {
-        setWindowTitle(QStringLiteral("配方书 · 选择目标物品"));
+        setWindowTitle(fbcT(QStringLiteral("配方书 · 选择目标物品"), QStringLiteral("Recipe Book · Choose targets")));
         setModal(true);
         QSize dlgSize(S(900), S(700));
         if (QScreen* scr = QGuiApplication::primaryScreen()) { const QRect a = scr->availableGeometry(); if (a.width() >= 1024 && a.height() >= 700) { dlgSize.setWidth(qMin(dlgSize.width(), a.width() - S(24))); dlgSize.setHeight(qMin(dlgSize.height(), a.height() - S(24))); } }
@@ -241,14 +253,13 @@ public:
         lay->setContentsMargins(S(24), S(22), S(24), S(20));
         lay->setSpacing(S(12));
 
-        auto* title = new QLabel(QStringLiteral("配方书"));
+        auto* title = new QLabel(fbcT(QStringLiteral("配方书"), QStringLiteral("Recipe Book")));
         title->setStyleSheet(QStringLiteral("color:%1;font-size:%2px;font-weight:800;").arg(fbcC(QStringLiteral("#0f172a"), QStringLiteral("#f1f5f9"))).arg(S(23)));
         lay->addWidget(title);
         int loc = pack->localizedCount();
         int total = pack->items.size();
         double pct = total ? 100.0 * loc / total : 0.0;
-        auto* sub = new QLabel(QStringLiteral("%1  ·  共 %2 种物品，已汉化 %3 种（%4%）  ·  原材料/暂无配方已单独归类")
-                                   .arg(pack->title).arg(total).arg(loc).arg(QString::number(pct, 'f', 1)));
+        auto* sub = new QLabel(fbcEnglishUi() ? QStringLiteral("%1  ·  %2 items, %3 Chinese names (%4%)  ·  raw / no-recipe items grouped separately").arg(pack->title).arg(total).arg(loc).arg(QString::number(pct, 'f', 1)) : QStringLiteral("%1  ·  共 %2 种物品，已汉化 %3 种（%4%）  ·  原材料/暂无配方已单独归类").arg(pack->title).arg(total).arg(loc).arg(QString::number(pct, 'f', 1)));
         sub->setObjectName(QStringLiteral("hint"));
         sub->setWordWrap(true);
         lay->addWidget(sub);
@@ -256,11 +267,11 @@ public:
         auto* searchRow = new QHBoxLayout;
         searchRow->setSpacing(S(8));
         m_search = new QLineEdit;
-        m_search->setPlaceholderText(QStringLiteral("搜索中文名、英文名或物品 id…"));
+        m_search->setPlaceholderText(fbcT(QStringLiteral("搜索中文名、英文名或物品 id…"), QStringLiteral("Search Chinese name, English name or item id…")));
         m_search->setClearButtonEnabled(true);
         searchRow->addWidget(m_search, 1);
-        m_listBtn = new QPushButton(QStringLiteral("列表视图"));
-        m_gridBtn = new QPushButton(QStringLiteral("图标网格"));
+        m_listBtn = new QPushButton(fbcT(QStringLiteral("列表视图"), QStringLiteral("List view")));
+        m_gridBtn = new QPushButton(fbcT(QStringLiteral("图标网格"), QStringLiteral("Icon grid")));
         m_viewGroup = new QButtonGroup(this);
         m_viewGroup->setExclusive(true);
         for (int i = 0; i < 2; ++i) {
@@ -272,7 +283,7 @@ public:
             m_viewGroup->addButton(b, i);
             searchRow->addWidget(b);
         }
-        m_multiBtn = new QPushButton(QStringLiteral("多选模式"));
+        m_multiBtn = new QPushButton(fbcT(QStringLiteral("多选模式"), QStringLiteral("Multi-select")));
         m_multiBtn->setObjectName(QStringLiteral("ghostButton"));
         m_multiBtn->setCheckable(true);
         m_multiBtn->setCursor(Qt::PointingHandCursor);
@@ -284,14 +295,14 @@ public:
         auto* group = new QButtonGroup(this);
         group->setExclusive(true);
         const QString labels[8] = {
-            QStringLiteral("全部"),
-            QStringLiteral("最终产物 %1").arg(pack->countCategory(CatFinal)),
-            QStringLiteral("中间产物 %1").arg(pack->countCategory(CatIntermediate)),
-            QStringLiteral("自然资源 %1").arg(pack->countCategory(CatNatural)),
-            QStringLiteral("建筑与机器 %1").arg(pack->countCategory(CatMachine)),
-            QStringLiteral("战斗单位 %1").arg(pack->countCategory(CatUnit)),
-            QStringLiteral("暂无配方 %1").arg(pack->countCategory(CatNoRecipe)),
-            QStringLiteral("特殊获取 %1").arg(pack->countCategory(CatSpecial))
+            fbcT(QStringLiteral("全部"), QStringLiteral("All")),
+            fbcT(QStringLiteral("最终产物 %1"), QStringLiteral("Final %1")).arg(pack->countCategory(CatFinal)),
+            fbcT(QStringLiteral("中间产物 %1"), QStringLiteral("Intermediate %1")).arg(pack->countCategory(CatIntermediate)),
+            fbcT(QStringLiteral("自然资源 %1"), QStringLiteral("Natural %1")).arg(pack->countCategory(CatNatural)),
+            fbcT(QStringLiteral("建筑与机器 %1"), QStringLiteral("Buildings %1")).arg(pack->countCategory(CatMachine)),
+            fbcT(QStringLiteral("战斗单位 %1"), QStringLiteral("Combat units %1")).arg(pack->countCategory(CatUnit)),
+            fbcT(QStringLiteral("暂无配方 %1"), QStringLiteral("No recipe %1")).arg(pack->countCategory(CatNoRecipe)),
+            fbcT(QStringLiteral("特殊获取 %1"), QStringLiteral("Special %1")).arg(pack->countCategory(CatSpecial))
         };
         const int ids[8] = {-1, CatFinal, CatIntermediate, CatNatural, CatMachine, CatUnit, CatNoRecipe, CatSpecial};
         for (int i = 0; i < 8; ++i) {
@@ -308,7 +319,7 @@ public:
 
         m_tree = new QTreeWidget;
         m_tree->setColumnCount(3);
-        m_tree->setHeaderLabels({QStringLiteral("物品"), QStringLiteral("ID"), QStringLiteral("分类")});
+        m_tree->setHeaderLabels({fbcT(QStringLiteral("物品"), QStringLiteral("Item")), QStringLiteral("ID"), fbcT(QStringLiteral("分类"), QStringLiteral("Category"))});
         m_tree->setRootIsDecorated(true);
         m_tree->setIndentation(S(22));
         m_tree->setAnimated(true);
@@ -360,10 +371,10 @@ public:
             child->setText(0, it.value().primary());
             child->setText(1, id);
             bool isInput = pack->usedAsInput.contains(id);
-            child->setText(2, fbcCategoryTitle(cat, isInput));
+            child->setText(2, fbcEnglishUi() ? fbcUiCategoryTitle(*pack, cat) : fbcCategoryTitle(cat, isInput));
             const int stageLv = fbcStageLevel(pack->key, id);
             if (stageLv > 0) {
-                child->setText(2, QStringLiteral("阶段目标 · 第%1级").arg(stageLv));
+                child->setText(2, fbcT(QStringLiteral("阶段目标 · 第%1级"), QStringLiteral("Stage target · Lv%1")).arg(stageLv));
                 child->setToolTip(0, QStringLiteral("DSP 可合成科研矩阵 · 阶段目标第 %1 级（矩阵等级由低到高：电磁 → 能量 → 结构 → 信息 → 引力 → 宇宙）").arg(stageLv));
             } else if (cat == CatSpecial) {
                 child->setToolTip(0, QStringLiteral("当前配方数据中没有产出该物品的合成线路，按特殊获取处理，不计入六种可合成阶段矩阵"));
@@ -373,7 +384,7 @@ public:
                 child->setToolTip(0, QStringLiteral("该数据包缺少中文译名，暂显示原文：%1").arg(it.value().primary()));
                 child->setForeground(0, QColor(fbcC(QStringLiteral("#b45309"), QStringLiteral("#fbbf24"))));
                 child->setForeground(2, QColor(fbcC(QStringLiteral("#b45309"), QStringLiteral("#fbbf24"))));
-                child->setText(2, child->text(2) + QStringLiteral(" · 未汉化"));
+                child->setText(2, child->text(2) + fbcT(QStringLiteral(" · 未汉化"), QStringLiteral(" · untranslated")));
             } else if (it.value().zhFromOfficialWiki) {
                 child->setToolTip(0, it.value().zhSourceRevision > 0 ? QStringLiteral("中文名来源：「%1」（rev %2）").arg(it.value().zhSourceTitle).arg(it.value().zhSourceRevision) : QStringLiteral("中文名来源：游戏官方语言包「%1」").arg(it.value().zhSourceTitle));
             }
@@ -408,13 +419,13 @@ public:
 
         auto* bottom = new QHBoxLayout;
         bottom->setSpacing(S(10));
-        m_selectedInfo = new QLabel(QStringLiteral("双击物品，或选中后点右侧按钮"));
+        m_selectedInfo = new QLabel(fbcT(QStringLiteral("双击物品，或选中后点右侧按钮"), QStringLiteral("Double-click an item, or select it and confirm")));
         m_selectedInfo->setObjectName(QStringLiteral("hint"));
         bottom->addWidget(m_selectedInfo, 1);
-        auto* cancel = new QPushButton(QStringLiteral("取消"));
+        auto* cancel = new QPushButton(fbcT(QStringLiteral("取消"), QStringLiteral("Cancel")));
         cancel->setObjectName(QStringLiteral("dialogButton"));
         cancel->setCursor(Qt::PointingHandCursor);
-        m_ok = new QPushButton(QStringLiteral("选择该物品"));
+        m_ok = new QPushButton(fbcT(QStringLiteral("选择该物品"), QStringLiteral("Use this item")));
         m_ok->setObjectName(QStringLiteral("dialogPrimary"));
         m_ok->setCursor(Qt::PointingHandCursor);
         m_ok->setEnabled(false);
@@ -551,8 +562,8 @@ private:
         if (!m_multi || !m_ok) return;
         const int n = checkedCount();
         m_ok->setEnabled(n > 0);
-        m_ok->setText(n > 0 ? QStringLiteral("选择 %1 种目标").arg(n) : QStringLiteral("请勾选目标"));
-        m_selectedInfo->setText(n > 0 ? QStringLiteral("多选模式：已勾选 %1 种目标，确认后一起配平").arg(n) : QStringLiteral("多选模式：勾选多个要一起规划的目标物品"));
+        m_ok->setText(n > 0 ? fbcT(QStringLiteral("选择 %1 种目标"), QStringLiteral("Use %1 targets")).arg(n) : fbcT(QStringLiteral("请勾选目标"), QStringLiteral("Select targets")));
+        m_selectedInfo->setText(n > 0 ? fbcT(QStringLiteral("多选模式：已勾选 %1 种目标，确认后一起配平"), QStringLiteral("Multi-select: %1 targets checked, planned together")).arg(n) : fbcT(QStringLiteral("多选模式：勾选多个要一起规划的目标物品"), QStringLiteral("Multi-select: check several targets to plan together")));
     }
     void previewSelection(const QString& id) {
         m_currentId = id;
@@ -560,7 +571,7 @@ private:
         m_ok->setEnabled(!id.isEmpty());
         if (!id.isEmpty()) {
             const ItemInfo& inf = m_pack->info(id);
-            m_selectedInfo->setText(QStringLiteral("已选：%1  ·  %2").arg(inf.primary(), id));
+            m_selectedInfo->setText(fbcT(QStringLiteral("已选：%1  ·  %2"), QStringLiteral("Selected: %1  ·  %2")).arg(inf.primary(), id));
         }
     }
     void acceptSelection() {
@@ -591,7 +602,7 @@ private:
         }
         for (int c = 0; c < 7; ++c) {
             m_parent[c]->setHidden(visible[c] == 0);
-            m_parent[c]->setText(0, QStringLiteral("%1（%2）").arg(m_pack->categoryTitle(c)).arg(visible[c]));
+            m_parent[c]->setText(0, QStringLiteral("%1 (%2)").arg(fbcUiCategoryTitle(*m_pack, c)).arg(visible[c]));
             if (!needle.isEmpty() || m_group != -1) m_parent[c]->setExpanded(true);
             else m_parent[c]->setExpanded(c == CatFinal || c == CatIntermediate);
             if (m_parent[c]->isExpanded() && !m_parent[c]->isHidden()) ensureTreeIcons(m_parent[c]);
