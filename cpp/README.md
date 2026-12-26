@@ -332,6 +332,14 @@ cmake --build cpp/build/mingw
 - **冒烟脚本完善**：`ui_smoke.py` 始终给子进程设 `FBC_ROOT=ROOT`（临时构建也能找到 packs）；几何矩阵新增 14 项对话框审计。完整运行结果：**UI_SMOKE PASS screens=16 geometry=41**（27 主窗口 + 14 对话框全 issues=0）；临时构建 `D:/tmp/fbc_build_r1` 的离屏 selftest 再次退出0/SELFTEST PASS。
 - **说明**：默认 `cpp/build/mingw/fbc_qt.exe` 仍被此前审批后打开的真实窗口占用，未关闭它；最新源码只在临时构建验证，提交后需关闭占用窗口重建默认目录。仍缺真实桌面逐张审美验收与网格自定义 delegate 的像素级测试。
 
+### v0.43 重负载方案审计与表格悬浮全文（2026-12-26，goal round 3）
+
+- **测试态方案注入**：CLI 新增仅用于截图/审计的 `--audit-target <id> --audit-qty <n> --audit-expand 0|1`，通过 `PackPage::auditPlan` 设置目标、数量与建材展开，便于对真实大方案做离屏几何检查。
+- **重负载状态审计**：覆盖 12 组状态——DSP 宇宙矩阵(白糖) 6006×100 与 ×1000、建材展开开/关、100%浅/125%深/160%深；Endfield/FOUNDRY/Satisfactory/Factorio/CivIdle/IndustryIdle/Evospace/Mindustry 埃里克尔目标；全部主窗口控件裁切审计 ISSUES 0。含 DSP 长耗电数值、获取提示卡、短窗口滚动兜底均无标签溢出。
+- **表格悬浮全文**：QTableWidget 默认对超长单元格省略，DSP 每座投入/产出等长配方清单易被截断且无全文。现在建筑表列0 tooltip 同时包含完整产线名、unit id、层级说明；列1/列2 tooltip 保留完整产出/投入文本；建材表 tooltip 包含完整物品名+id。
+- **冒烟矩阵**：`ui_smoke.py` 的几何/对话框审计新增 5 项重负载 plan 状态；本轮 `--quick` 结果 **UI_SMOKE PASS screens=10 geometry=46**；临时构建 `D:/tmp/fbc_build_r1` 离屏 selftest 退出0/SELFTEST PASS。
+- **说明**：默认构建仍被审批后运行中的真实窗口占用；未发送窗口输入。表格长文本目前通过 tooltip 与复制摘要保证可读，未做逐行自动换行增高。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

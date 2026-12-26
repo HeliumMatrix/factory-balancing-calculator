@@ -96,6 +96,8 @@ def main():
             dialog_cases.append(('dlg_book_%s_%s_%s_%s' % (pack, view, scale, theme), ['--pack', pack, '--book-view', view, '--scale', str(scale), '--theme', theme, '--ui-dialog', 'book']))
         for tab, scale, theme in [(0, 100, 'light'), (1, 100, 'light'), (2, 100, 'light'), (0, 100, 'dark'), (0, 125, 'dark'), (1, 125, 'dark'), (0, 160, 'light'), (2, 160, 'dark')]:
             dialog_cases.append(('dlg_prefs_%s_%s_%s' % (tab, scale, theme), ['--scale', str(scale), '--theme', theme, '--ui-dialog', 'prefs', '--ui-dialog-tab', str(tab)]))
+        for pack, target, qty, expand, scale, theme in [('dsp', '6006', 100, 0, 100, 'light'), ('dsp', '6006', 100, 1, 125, 'dark'), ('dsp', '6006', 1000, 1, 160, 'dark'), ('evospace', 'AluminiumBlockStaticItem', 10, 0, 125, 'dark'), ('foundry', '_base_assembler_i', 10, 0, 160, 'light')]:
+            dialog_cases.append(('plan_%s_%s_%s_%s_%s' % (pack, target, qty, scale, theme), ['--pack', pack, '--scale', str(scale), '--theme', theme, '--audit-target', target, '--audit-qty', str(qty), '--audit-expand', str(expand)]))
         for name, extra in dialog_cases:
             txt = os.path.join(out, name + '.txt')
             if os.path.exists(txt): os.remove(txt)

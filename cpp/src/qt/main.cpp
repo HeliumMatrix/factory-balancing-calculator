@@ -1334,6 +1334,7 @@ public:
     }
     QHash<QString, int> buildingDepthsForTest() const { return unitDepths(); }
     void planForTest(const QString& id, double qty) { { QSignalBlocker blocker(m_qty); m_qty->setValue(qty); } selectTargetForTest(id); }
+    void auditPlan(const QString& id, double qty, bool expand) { { QSignalBlocker blocker(m_expand); m_expand->setChecked(expand); } planForTest(id, qty); }
     QString powerCardTextForTest() const { return m_cardPower->valueText(); }
     QString materialCardTextForTest() const { return m_cardMaterials->valueText(); }
     QString devicePreferenceLabel(const QString& familyKey) const {
@@ -1767,16 +1768,21 @@ private:
             const QString uid = QString::fromStdString(rows[r].first);
             const fbc::Recipe& rec = m_pack->recipes.at(rows[r].first);
             const int depth = depths.value(uid, 9999);
-            QString shownName = m_pack->unitName(uid);
+            const QString fullName = m_pack->unitName(uid);
+            QString shownName = fullName;
             if (depth == 0) shownName = QStringLiteral("◎ ") + shownName;
             else if (depth < 9999) shownName = QString(depth, QChar(0x2003)) + QStringLiteral("↳ ") + shownName;
             auto* nameItem = new QTableWidgetItem(shownName);
             nameItem->setIcon(fbcItemIcon(*m_pack, uid, S(32)));
             nameItem->setData(Qt::UserRole, uid);
-            nameItem->setToolTip(QStringLiteral("%1\n%2").arg(uid, depth == 0 ? QStringLiteral("目标层：直接生产目标产物") : (depth < 9999 ? QStringLiteral("上游第 %1 层：为目标层供应投入").arg(depth) : QStringLiteral("其它配套产线"))));
+            nameItem->setToolTip(QStringLiteral("%1\n%2\n%3").arg(fullName, uid, depth == 0 ? QStringLiteral("目标层：直接生产目标产物") : (depth < 9999 ? QStringLiteral("上游第 %1 层：为目标层供应投入").arg(depth) : QStringLiteral("其它配套产线"))));
             m_buildTable->setItem(r, 0, nameItem);
-            m_buildTable->setItem(r, 1, new QTableWidgetItem(joinAmounts(*m_pack, rec.output)));
-            m_buildTable->setItem(r, 2, new QTableWidgetItem(joinAmounts(*m_pack, rec.input)));
+            // Narrow result columns elide long recipe ingredient lists; keep the complete per-machine amounts available on hover.
+            const QString outText = joinAmounts(*m_pack, rec.output), inText = joinAmounts(*m_pack, rec.input);
+            auto* outItem = new QTableWidgetItem(outText); outItem->setToolTip(outText);
+            auto* inItem = new QTableWidgetItem(inText); inItem->setToolTip(inText);
+            m_buildTable->setItem(r, 1, outItem);
+            m_buildTable->setItem(r, 2, inItem);
             auto* cnt = new QTableWidgetItem(QStringLiteral("×%1").arg(rows[r].second));
             cnt->setTextAlignment(Qt::AlignCenter);
             QFont cf = cnt->font();
@@ -1802,7 +1808,7 @@ private:
             const QString id = QString::fromStdString(mats[r].first);
             auto* mi = new QTableWidgetItem(m_pack->itemName(id));
             mi->setIcon(fbcItemIcon(*m_pack, id, S(32)));
-            mi->setToolTip(id);
+            mi->setToolTip(QStringLiteral("%1\n%2").arg(m_pack->itemName(id), id));
             m_materialTable->setItem(r, 0, mi);
             auto* amt = new QTableWidgetItem(fbcFmtNum(mats[r].second));
             amt->setTextAlignment(Qt::AlignCenter);
@@ -2786,8 +2792,10 @@ int main(int argc, char** argv) {
     QCoreApplication::setOrganizationName(QStringLiteral("FactoryBalancingCalculator"));
     QCoreApplication::setApplicationName(QStringLiteral("FactoryBalancingCalculatorQtPrototype"));
 
-    QString explicitRoot, screenshotPath, dialogScreenshotPath, reportPath, packKey, viewName, bookViewName, settingsScreenshotPath, uiReportPath, uiDialogName;
+    QString explicitRoot, screenshotPath, dialogScreenshotPath, reportPath, packKey, viewName, bookViewName, settingsScreenshotPath, uiReportPath, uiDialogName, auditTarget;
     int settingsTab = 0, uiDialogTab = 0;
+    double auditQty = 0.0;
+    bool auditExpand = false;
     double forcedScale = -1.0;
     int forcedDark = -1;
     bool selftest = false;
@@ -2806,6 +2814,9 @@ int main(int argc, char** argv) {
         else if (args[i] == QStringLiteral("--ui-report") && i + 1 < args.size()) uiReportPath = args[++i];
         else if (args[i] == QStringLiteral("--ui-dialog") && i + 1 < args.size()) uiDialogName = args[++i].toLower();
         else if (args[i] == QStringLiteral("--ui-dialog-tab") && i + 1 < args.size()) uiDialogTab = args[++i].toInt();
+        else if (args[i] == QStringLiteral("--audit-target") && i + 1 < args.size()) auditTarget = args[++i];
+        else if (args[i] == QStringLiteral("--audit-qty") && i + 1 < args.size()) auditQty = args[++i].toDouble();
+        else if (args[i] == QStringLiteral("--audit-expand") && args[i + 1] == QStringLiteral("1")) { auditExpand = true; ++i; }
         else if (args[i] == QStringLiteral("--pack") && i + 1 < args.size()) packKey = args[++i];
         else if (args[i] == QStringLiteral("--report") && i + 1 < args.size()) reportPath = args[++i];
     }
@@ -2867,6 +2878,7 @@ int main(int argc, char** argv) {
     if (!appIcon.isNull()) app.setWindowIcon(appIcon);
     MainWindow win(root, packs, scale, dark, !selftest && screenshotPath.isEmpty() && dialogScreenshotPath.isEmpty() && reportPath.isEmpty());
     if (!packKey.isEmpty()) win.selectPack(packKey);
+    if (!auditTarget.isEmpty()) { if (PackPage* p = win.currentPage()) p->auditPlan(auditTarget, auditQty > 0.0 ? auditQty : 10.0, auditExpand); }
     if (viewName == QStringLiteral("sankey")) win.showFlowFor(packKey);
     if (selftest) {
         QString report;
