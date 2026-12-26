@@ -24,7 +24,7 @@ QPushButton#heroButton { background: rgba(255,255,255,0.14); color: #ffffff; bor
 QPushButton#heroButton:hover { background: rgba(255,255,255,0.26); }
 QPushButton#heroButton:pressed { background: rgba(255,255,255,0.10); }
 QTabWidget::pane { border: none; background: transparent; top: {s8}px; }
-QTabBar { background: transparent; }
+QTabBar { background: transparent; qproperty-drawBase: 0; }
 QTabBar::tab { background: #ffffff; color: #64748b; border: 1px solid #e2e8f0; border-radius: {s12}px; padding: {s9}px {s16}px; margin-right: {s8}px; margin-bottom: {s4}px; font-size: {s13}px; font-weight: 600; }
 QTabBar::tab:hover { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
 QTabBar::tab:selected { background: #4338ca; color: #ffffff; border-color: #4338ca; }

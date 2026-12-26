@@ -1288,6 +1288,8 @@ public:
         split->setSizes({S(580), S(390)});
         m_viewTabs = new QTabWidget;
         m_viewTabs->setDocumentMode(true);
+        m_viewTabs->tabBar()->setDrawBase(false);   // remove the unrequested gray Qt base line under 明细视图 / 流向图 tabs
+        m_viewTabs->tabBar()->setExpanding(false);
         m_viewTabs->setFocusPolicy(Qt::NoFocus);
         m_sankey = new SankeyWidget(pack);
         m_sankey->setUiScale(gScale);

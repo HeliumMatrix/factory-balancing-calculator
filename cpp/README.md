@@ -393,6 +393,12 @@ cmake --build cpp/build/mingw
 - `ctest --test-dir cpp/build/mingw --output-on-failure`：**2/2 passed**（fbc_core_tests 0.08s、fbc_qt_selftest 13.67s）；`python tools/check_packs.py mindustry` OK（22 物品/18 建筑/18 单元/13 本地化项）。现在可直接从默认目录运行最新界面：真实游戏页签图标、页内配方书胶囊、调整顺序按钮、Mindustry 官方中文名。
 - 仍未完成：界面中英语言切换/首次启动语言选择、多目标选择、卡死根因完整复现、其余汉化与 Evospace Logo。
 
+### v0.51 移除两条无意义的页签基线（2026-12-26，用户追问）
+
+- **定位**：对用户 1920×1040 截图逐行取色，发现两条 #a0a0a0 横线：① 主游戏页签条下方（只从圆角胶囊间隙露出，y≈211）；② 内层「明细视图 / 流向图（桑基）」页签条下方（y≈542，x≈612-1897 长线）。它们是 Qt Windows 风格 QTabBar 默认绘制的 base line，不是设计元素，没有功能。
+- **修复**：主题 QSS 增加 `QTabBar { qproperty-drawBase: 0; }`；内层 `m_viewTabs->tabBar()` 显式 `setDrawBase(false)` 与 setExpanding(false)。主 FbcTabBar 原本已 setDrawBase(false)，QSS 属性进一步确保样式表下不绘制。
+- **验证**：默认 `cpp/build/mingw` 重建成功，CTest **2/2 passed**（core 0.04s、Qt selftest 14.43s）。以批准权限启动重建后的真实窗口仅做只读 CUA 截图，仍遇 WINDOW_CHANGED 无法取图；按工具规范已仅关闭本次自己启动的验证窗口。离屏 Fusion 截图原本不显示该原生线，最终真机视觉请以新默认程序为准。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。
