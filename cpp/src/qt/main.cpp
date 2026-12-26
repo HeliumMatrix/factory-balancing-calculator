@@ -1186,13 +1186,13 @@ public:
         auto* ll = new QVBoxLayout(left);
         ll->setContentsMargins(S(22), S(20), S(22), S(22));
         ll->setSpacing(S(10));
-        auto* packMeta = new QLabel(QStringLiteral("%1  ·  %2 条产线  ·  %3 种物品").arg(pack->title).arg(pack->units.size()).arg(pack->items.size()));
+        auto* packMeta = new QLabel(fbcEnglishUi() ? QStringLiteral("%1  ·  %2 production lines  ·  %3 items").arg(pack->title).arg(pack->units.size()).arg(pack->items.size()) : QStringLiteral("%1  ·  %2 条产线  ·  %3 种物品").arg(pack->title).arg(pack->units.size()).arg(pack->items.size()));
         packMeta->setObjectName(QStringLiteral("packMeta"));
         packMeta->setWordWrap(true);
         ll->addWidget(packMeta);
-        ll->addWidget(sectionTitle(QStringLiteral("规划新的产能")));
+        ll->addWidget(sectionTitle(fbcT(QStringLiteral("规划新的产能"), QStringLiteral("Plan new capacity"))));
         ll->addSpacing(S(4));
-        ll->addWidget(fieldLabel(QStringLiteral("目标物品")));
+        ll->addWidget(fieldLabel(fbcT(QStringLiteral("目标物品"), QStringLiteral("Target item(s)"))));
         m_targetButton = new QPushButton;
         m_targetButton->setObjectName(QStringLiteral("targetButton"));
         m_targetButton->setCursor(Qt::PointingHandCursor);
@@ -1209,7 +1209,7 @@ public:
         ll->addWidget(m_targetChips);
 
         ll->addSpacing(S(4));
-        ll->addWidget(fieldLabel(QStringLiteral("目标增量（每周期净增）")));
+        ll->addWidget(fieldLabel(fbcT(QStringLiteral("目标增量（每周期净增）"), QStringLiteral("Target increase / cycle"))));
         auto* qtyRow = new QHBoxLayout;
         m_qty = new QDoubleSpinBox;
         m_qty->setObjectName(QStringLiteral("qtySpin"));
@@ -1220,14 +1220,14 @@ public:
         m_qty->setKeyboardTracking(false);
         fbcBlockWheel(m_qty);
         qtyRow->addWidget(m_qty, 1);
-        auto* qtySide = new QLabel(QStringLiteral("件 / 周期"));
+        auto* qtySide = new QLabel(fbcT(QStringLiteral("件 / 周期"), QStringLiteral("items / cycle")));
         qtySide->setObjectName(QStringLiteral("hint"));
         qtyRow->addWidget(qtySide);
         ll->addLayout(qtyRow);
 
         auto* presetRow = new QHBoxLayout;
         presetRow->setSpacing(S(6));
-        auto* presetLabel = new QLabel(QStringLiteral("快捷："));
+        auto* presetLabel = new QLabel(fbcT(QStringLiteral("快捷："), QStringLiteral("Quick:")));
         presetLabel->setObjectName(QStringLiteral("hint"));
         presetRow->addWidget(presetLabel);
         const double presets[] = {10, 60, 100, 1000};
@@ -1242,14 +1242,15 @@ public:
         ll->addLayout(presetRow);
 
         ll->addSpacing(S(6));
-        m_expand = new QCheckBox(QStringLiteral("建材也纳入扩建链（最多展开 3 层）"));
+        m_expand = new QCheckBox(fbcT(QStringLiteral("建材也纳入扩建链（最多展开 3 层）"), QStringLiteral("Also plan material lines")));
+        m_expand->setToolTip(fbcT(QStringLiteral("勾选后也规划生产建材所需的机器产线（最多展开 3 层）"), QStringLiteral("Also plan machine lines producing the building materials (up to 3 levels deep)")));
         ll->addWidget(m_expand);
         connect(m_expand, &QCheckBox::toggled, this, [this](bool) { runPlan(); });
         // Optional device-family tier selectors (currently DSP): override only the resources that the selected family can produce.
         m_families = fbcLoadDeviceFamilies(root, pack->key);
         if (!m_families.isEmpty()) {
             ll->addSpacing(S(2));
-            auto* prefTitle = fieldLabel(QStringLiteral("制造设备等级偏好（未选的族自动择优）"));
+            auto* prefTitle = fieldLabel(fbcT(QStringLiteral("制造设备等级偏好（未选的族自动择优）"), QStringLiteral("Machine tier preference (unselected families are chosen automatically)")));
             prefTitle->setWordWrap(true);
             ll->addWidget(prefTitle);
             for (const DeviceFamily& fam : m_families) {
@@ -1282,18 +1283,18 @@ public:
             ll->addWidget(rateHint);
         }
         ll->addSpacing(S(4));
-        auto* note = new QLabel(QStringLiteral("计算口径：副产物仅统计扣掉本方案内部消耗后的净富余，不计入供给；结果由 C++ 核心实时计算，完全离线，不读取游戏进程或存档。"));
+        auto* note = new QLabel(fbcT(QStringLiteral("计算口径：副产物仅统计扣掉本方案内部消耗后的净富余，不计入供给；结果由 C++ 核心实时计算，完全离线，不读取游戏进程或存档。"), QStringLiteral("Method: by-products count only net surplus after internal consumption and are not credited as supply. Results are computed offline by the C++ core; no game process or save is read.")));
         note->setObjectName(QStringLiteral("hint"));
         note->setWordWrap(true);
         ll->addWidget(note);
         ll->addStretch(1);
 
-        m_planButton = new QPushButton(QStringLiteral("生成配平方案  →"));
+        m_planButton = new QPushButton(fbcT(QStringLiteral("生成配平方案  →"), QStringLiteral("Generate plan  →")));
         m_planButton->setObjectName(QStringLiteral("primaryButton"));
         m_planButton->setCursor(Qt::PointingHandCursor);
         m_planButton->setMinimumHeight(S(50));
         ll->addWidget(m_planButton);
-        auto* shortcutHint = new QLabel(QStringLiteral("提示：更改数量后按 Enter 或点击按钮重新生成"));
+        auto* shortcutHint = new QLabel(fbcT(QStringLiteral("提示：更改数量后按 Enter 或点击按钮重新生成"), QStringLiteral("Enter / Generate = refresh")));
         shortcutHint->setObjectName(QStringLiteral("hint"));
         shortcutHint->setAlignment(Qt::AlignCenter);
         ll->addWidget(shortcutHint);
@@ -1309,28 +1310,28 @@ public:
         auto* right = new QVBoxLayout;
         right->setSpacing(S(14));
         auto* headRow = new QHBoxLayout;
-        m_resultTitle = new QLabel(QStringLiteral("配平结果"));
+        m_resultTitle = new QLabel(fbcT(QStringLiteral("配平结果"), QStringLiteral("Balancing result")));
         m_resultTitle->setObjectName(QStringLiteral("resultTitle"));
         headRow->addWidget(m_resultTitle);
         headRow->addStretch(1);
-        auto* copySummaryBtn = new QPushButton(QStringLiteral("复制方案摘要"));
+        auto* copySummaryBtn = new QPushButton(fbcT(QStringLiteral("复制方案摘要"), QStringLiteral("Copy summary")));
         copySummaryBtn->setObjectName(QStringLiteral("ghostButton"));
         copySummaryBtn->setCursor(Qt::PointingHandCursor);
         copySummaryBtn->setToolTip(QStringLiteral("复制目标、建筑清单、电力/耗电、建材与副产物为纯文本（Ctrl+Shift+C），方便发到聊天或记笔记"));
         connect(copySummaryBtn, &QPushButton::clicked, this, [this, copySummaryBtn]() {
             QApplication::clipboard()->setText(summaryText());
-            copySummaryBtn->setText(QStringLiteral("已复制 ✓"));
-            QTimer::singleShot(1600, copySummaryBtn, [copySummaryBtn]() { copySummaryBtn->setText(QStringLiteral("复制方案摘要")); });
+            copySummaryBtn->setText(fbcT(QStringLiteral("已复制 ✓"), QStringLiteral("Copied ✓")));
+            QTimer::singleShot(1600, copySummaryBtn, [copySummaryBtn]() { copySummaryBtn->setText(fbcT(QStringLiteral("复制方案摘要"), QStringLiteral("Copy summary"))); });
         });
         headRow->addWidget(copySummaryBtn);
-        auto* resetDefaultsBtn = new QPushButton(QStringLiteral("恢复本页默认"));
+        auto* resetDefaultsBtn = new QPushButton(fbcT(QStringLiteral("恢复本页默认"), QStringLiteral("Reset page defaults")));
         resetDefaultsBtn->setObjectName(QStringLiteral("ghostButton"));
         resetDefaultsBtn->setCursor(Qt::PointingHandCursor);
         resetDefaultsBtn->setToolTip(QStringLiteral("恢复本页默认目标、数量 10、关闭建材展开，并把本游戏设备档位全部恢复自动（Ctrl+Shift+R）"));
         connect(resetDefaultsBtn, &QPushButton::clicked, this, [this]() { resetPageDefaults(); });
         headRow->addWidget(resetDefaultsBtn);
 
-        auto* engineTag = new QLabel(QStringLiteral("离线计算  ·  即时刷新"));
+        auto* engineTag = new QLabel(fbcT(QStringLiteral("离线计算  ·  即时刷新"), QStringLiteral("Offline  ·  live")));
         engineTag->setObjectName(QStringLiteral("hint"));
         headRow->addWidget(engineTag);
         right->addLayout(headRow);
@@ -1345,10 +1346,10 @@ public:
         m_kpiGrid = new QGridLayout;
         m_kpiGrid->setHorizontalSpacing(S(12));
         m_kpiGrid->setVerticalSpacing(S(12));
-        m_cardBuildings = new StatCard(QStringLiteral("新增建筑"), fbcC(QStringLiteral("#4f46e5"), QStringLiteral("#818cf8")), QStringLiteral("座（含建材自产线）"), this);
-        m_cardPower = new StatCard(QStringLiteral("净新增电力"), fbcC(QStringLiteral("#0f766e"), QStringLiteral("#2dd4bf")), QStringLiteral("正值发电 / 负值耗电"), this);
-        m_cardMaterials = new StatCard(QStringLiteral("建材需求"), fbcC(QStringLiteral("#d97706"), QStringLiteral("#fbbf24")), QStringLiteral("件（已扣库存）"), this);
-        m_cardByproducts = new StatCard(QStringLiteral("副产物"), fbcC(QStringLiteral("#0891b2"), QStringLiteral("#22d3ee")), QStringLiteral("仅提示，不计入供给"), this);
+        m_cardBuildings = new StatCard(fbcT(QStringLiteral("新增建筑"), QStringLiteral("New buildings")), fbcC(QStringLiteral("#4f46e5"), QStringLiteral("#818cf8")), fbcT(QStringLiteral("座（含建材自产线）"), QStringLiteral("incl. self-supply lines")), this);
+        m_cardPower = new StatCard(fbcT(QStringLiteral("净新增电力"), QStringLiteral("Net new power")), fbcC(QStringLiteral("#0f766e"), QStringLiteral("#2dd4bf")), fbcT(QStringLiteral("正值发电 / 负值耗电"), QStringLiteral("positive = generation / negative = draw")), this);
+        m_cardMaterials = new StatCard(fbcT(QStringLiteral("建材需求"), QStringLiteral("Building materials")), fbcC(QStringLiteral("#d97706"), QStringLiteral("#fbbf24")), fbcT(QStringLiteral("件（已扣库存）"), QStringLiteral("items (after stock)")), this);
+        m_cardByproducts = new StatCard(fbcT(QStringLiteral("副产物"), QStringLiteral("By-products")), fbcC(QStringLiteral("#0891b2"), QStringLiteral("#22d3ee")), fbcT(QStringLiteral("仅提示，不计入供给"), QStringLiteral("informational only, not supply")), this);
         if (pack->key == QStringLiteral("endfield")) {
             // Endfield pack currently models facility consumption only (pure generators are not in the item-recipe conversion yet).
             m_cardPower->setTitle(QStringLiteral("预计设备耗电"));
@@ -1377,14 +1378,14 @@ public:
         bl->setContentsMargins(S(20), S(18), S(20), S(18));
         bl->setSpacing(S(8));
         auto* bTitleRow = new QHBoxLayout;
-        bTitleRow->addWidget(sectionTitle(QStringLiteral("需要新建的建筑")));
+        bTitleRow->addWidget(sectionTitle(fbcT(QStringLiteral("需要新建的建筑"), QStringLiteral("Buildings to add"))));
         bTitleRow->addStretch(1);
         m_buildCountHint = new QLabel;
         m_buildCountHint->setObjectName(QStringLiteral("hint"));
         bTitleRow->addWidget(m_buildCountHint);
         bl->addLayout(bTitleRow);
         m_buildTable = new QTableWidget(0, 4);
-        m_buildTable->setHorizontalHeaderLabels({QStringLiteral("建筑 / 产线"), QStringLiteral("每座产出"), QStringLiteral("每座投入"), QStringLiteral("新增")});
+        m_buildTable->setHorizontalHeaderLabels({fbcT(QStringLiteral("建筑 / 产线"), QStringLiteral("Building / line")), fbcT(QStringLiteral("每座产出"), QStringLiteral("Output each")), fbcT(QStringLiteral("每座投入"), QStringLiteral("Input each")), fbcT(QStringLiteral("新增"), QStringLiteral("Add"))});
         configureTable(m_buildTable);
         m_buildTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
         m_buildTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
@@ -1409,14 +1410,14 @@ public:
         ml->setContentsMargins(S(20), S(18), S(20), S(18));
         ml->setSpacing(S(8));
         auto* mTitleRow = new QHBoxLayout;
-        mTitleRow->addWidget(sectionTitle(QStringLiteral("建材需求")));
+        mTitleRow->addWidget(sectionTitle(fbcT(QStringLiteral("建材需求"), QStringLiteral("Building materials"))));
         mTitleRow->addStretch(1);
         m_materialHint = new QLabel;
         m_materialHint->setObjectName(QStringLiteral("hint"));
         mTitleRow->addWidget(m_materialHint);
         ml->addLayout(mTitleRow);
         m_materialTable = new QTableWidget(0, 2);
-        m_materialTable->setHorizontalHeaderLabels({QStringLiteral("建材"), QStringLiteral("需求量")});
+        m_materialTable->setHorizontalHeaderLabels({fbcT(QStringLiteral("建材"), QStringLiteral("Material")), fbcT(QStringLiteral("需求量"), QStringLiteral("Needed"))});
         configureTable(m_materialTable);
         m_materialTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
         m_materialTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
@@ -1460,8 +1461,8 @@ public:
         flowScroll->setStyleSheet(QStringLiteral("QScrollArea{background:transparent;} QScrollArea > QWidget > QWidget{background:transparent;}"));
         flowScroll->setWidget(m_sankey);
         flowLay->addWidget(flowScroll, 1);
-        m_viewTabs->addTab(split, QStringLiteral("明细视图"));
-        m_viewTabs->addTab(flowPage, QStringLiteral("流向图（桑基）"));
+        m_viewTabs->addTab(split, fbcT(QStringLiteral("明细视图"), QStringLiteral("Details")));
+        m_viewTabs->addTab(flowPage, fbcT(QStringLiteral("流向图（桑基）"), QStringLiteral("Flow (Sankey)")));
         right->addWidget(m_viewTabs, 1);
 
         rootLay->addWidget(left);
@@ -1946,12 +1947,12 @@ private:
 
         m_hasPlan = true;
         if (m_targetIds.size() > 1) {
-            m_resultTitle->setText(QStringLiteral("配平结果 · %1 种目标 · 每种 ×%2").arg(m_targetIds.size()).arg(fbcFmtNum(m_qty->value())));
+            m_resultTitle->setText(fbcT(QStringLiteral("配平结果 · %1 种目标 · 每种 ×%2"), QStringLiteral("Result · %1 targets · ×%2 each")).arg(m_targetIds.size()).arg(fbcFmtNum(m_qty->value())));
         } else {
             const ItemInfo& inf = m_pack->info(m_targetId);
             QString display = inf.primary().isEmpty() ? m_targetId : inf.primary();
             if (!inf.hasZh) display += QStringLiteral("（未汉化）");
-            m_resultTitle->setText(QStringLiteral("配平结果 · %1 ×%2").arg(display, fbcFmtNum(m_qty->value())));
+            m_resultTitle->setText(fbcT(QStringLiteral("配平结果 · %1 ×%2"), QStringLiteral("Result · %1 ×%2")).arg(display, fbcFmtNum(m_qty->value())));
         }
 
         // KPI cards
@@ -2004,7 +2005,7 @@ private:
         m_buildTable->setRowCount(int(rows.size()));
         m_buildTable->setVisible(!rows.empty());
         m_buildEmpty->setVisible(rows.empty());
-        m_buildCountHint->setText(rows.empty() ? QStringLiteral("无需新建") : QStringLiteral("%1 种产线 · 按上下游层级排列").arg(qint64(rows.size())));
+        m_buildCountHint->setText(rows.empty() ? fbcT(QStringLiteral("无需新建"), QStringLiteral("none needed")) : fbcT(QStringLiteral("%1 种产线 · 按上下游层级排列"), QStringLiteral("%1 line types · ordered by supply tier")).arg(qint64(rows.size())));
         for (int r = 0; r < int(rows.size()); ++r) {
             const QString uid = QString::fromStdString(rows[r].first);
             const fbc::Recipe& rec = m_pack->recipes.at(rows[r].first);
@@ -2044,7 +2045,7 @@ private:
         m_materialTable->setRowCount(int(mats.size()));
         m_materialTable->setVisible(!mats.empty());
         m_materialEmpty->setVisible(mats.empty());
-        m_materialHint->setText(mats.empty() ? QStringLiteral("无需额外建材") : QStringLiteral("%1 种建材").arg(qint64(mats.size())));
+        m_materialHint->setText(mats.empty() ? fbcT(QStringLiteral("无需额外建材"), QStringLiteral("no extra materials")) : fbcT(QStringLiteral("%1 种建材"), QStringLiteral("%1 materials")).arg(qint64(mats.size())));
         for (int r = 0; r < int(mats.size()); ++r) {
             const QString id = QString::fromStdString(mats[r].first);
             auto* mi = new QTableWidgetItem(m_pack->itemName(id));
@@ -2065,7 +2066,7 @@ private:
         else {
             QStringList parts;
             for (const auto& kv : m_last.byproducts) parts << QStringLiteral("%1 ×%2").arg(m_pack->itemName(QString::fromStdString(kv.first)), fbcFmtNum(kv.second));
-            m_byproductLabel->setText(QStringLiteral("副产物（不计入供给）：") + parts.join(QStringLiteral("，")));
+            m_byproductLabel->setText(fbcT(QStringLiteral("副产物（不计入供给）："), QStringLiteral("By-products (not counted as supply): ")) + parts.join(fbcT(QStringLiteral("，"), QStringLiteral(", "))));
             m_byproductLabel->show();
         }
         if (m_sankey) m_sankey->setPlan(m_last);
@@ -2493,9 +2494,9 @@ public:
         titleCol->setSpacing(S(2));
         auto* kicker = new QLabel(QStringLiteral("FACTORY BALANCING CALCULATOR"));
         kicker->setObjectName(QStringLiteral("heroKicker"));
-        auto* title = new QLabel(fbcT(QStringLiteral("配平计算器"), QStringLiteral("Factory Balancing Calculator")));
+        auto* title = new QLabel(fbcT(QStringLiteral("配平计算器"), QStringLiteral("Factory Balancer")));
         title->setObjectName(QStringLiteral("heroTitle"));
-        auto* sub = new QLabel(fbcT(QStringLiteral("给工厂与自动化类游戏用的离线配平工具  ·  只读、离线、不碰游戏进程"), QStringLiteral("Offline balancing toolkit for factory & automation games  ·  read-only, offline, never touches game saves")));
+        auto* sub = new QLabel(fbcT(QStringLiteral("给工厂与自动化类游戏用的离线配平工具  ·  只读、离线、不碰游戏进程"), QStringLiteral("Offline balancing for factory games · read-only")));
         sub->setObjectName(QStringLiteral("heroSub"));
         titleCol->addWidget(kicker);
         titleCol->addWidget(title);
@@ -2574,7 +2575,7 @@ public:
         m_tabs->setCornerWidget(reorderBtn, Qt::TopRightCorner);
         lay->addWidget(m_tabs, 1);
 
-        auto* footer = new QLabel(fbcT(QStringLiteral("配平内核：纯标准 C++ 零第三方依赖  ·  UI：Qt 6 Widgets  ·  离线原型：存档导入、蓝图与施工单导出等旧版功能尚未全部迁入"), QStringLiteral("Core: standard C++ with zero third-party deps  ·  UI: Qt 6 Widgets  ·  offline prototype: save import, blueprints and report export are not migrated yet")));
+        auto* footer = new QLabel(fbcT(QStringLiteral("配平内核：纯标准 C++ 零第三方依赖  ·  UI：Qt 6 Widgets  ·  离线原型：存档导入、蓝图与施工单导出等旧版功能尚未全部迁入"), QStringLiteral("Core: standard C++ · UI: Qt 6 Widgets · offline prototype (import/export not migrated)")));
         m_footer = footer;
         footer->setObjectName(QStringLiteral("hint"));
         footer->setAlignment(Qt::AlignCenter);
@@ -2671,13 +2672,13 @@ public:
     }
     void applyChromeLanguage() {
         setWindowTitle(fbcT(QStringLiteral("配平计算器 · Factory Balancing Calculator"), QStringLiteral("Factory Balancing Calculator")));
-        if (auto* l = findChild<QLabel*>(QStringLiteral("heroTitle"))) l->setText(fbcT(QStringLiteral("配平计算器"), QStringLiteral("Factory Balancing Calculator")));
-        if (auto* l = findChild<QLabel*>(QStringLiteral("heroSub"))) l->setText(fbcT(QStringLiteral("给工厂与自动化类游戏用的离线配平工具  ·  只读、离线、不碰游戏进程"), QStringLiteral("Offline balancing toolkit for factory & automation games  ·  read-only, offline, never touches game saves")));
+        if (auto* l = findChild<QLabel*>(QStringLiteral("heroTitle"))) l->setText(fbcT(QStringLiteral("配平计算器"), QStringLiteral("Factory Balancer")));
+        if (auto* l = findChild<QLabel*>(QStringLiteral("heroSub"))) l->setText(fbcT(QStringLiteral("给工厂与自动化类游戏用的离线配平工具  ·  只读、离线、不碰游戏进程"), QStringLiteral("Offline balancing for factory games · read-only")));
         if (auto* l = findChild<QLabel*>(QStringLiteral("versionBadge"))) l->setText(fbcT(QStringLiteral("C++ / Qt 6 原生原型 · 多游戏"), QStringLiteral("C++ / Qt 6 native · multi-game")));
         if (m_settingsBtn) m_settingsBtn->setText(fbcT(QStringLiteral("设置"), QStringLiteral("Settings")));
         if (m_sourceBtn) m_sourceBtn->setText(fbcT(QStringLiteral("数据来源"), QStringLiteral("Data sources")));
         if (m_reorderBtn) m_reorderBtn->setText(fbcT(QStringLiteral("调整顺序"), QStringLiteral("Reorder")));
-        if (m_footer) m_footer->setText(fbcT(QStringLiteral("配平内核：纯标准 C++ 零第三方依赖  ·  UI：Qt 6 Widgets  ·  离线原型：存档导入、蓝图与施工单导出等旧版功能尚未全部迁入"), QStringLiteral("Core: standard C++ with zero third-party deps  ·  UI: Qt 6 Widgets  ·  offline prototype: save import, blueprints and report export are not migrated yet")));
+        if (m_footer) m_footer->setText(fbcT(QStringLiteral("配平内核：纯标准 C++ 零第三方依赖  ·  UI：Qt 6 Widgets  ·  离线原型：存档导入、蓝图与施工单导出等旧版功能尚未全部迁入"), QStringLiteral("Core: standard C++ · UI: Qt 6 Widgets · offline prototype (import/export not migrated)")));
     }
     void openReorderDialog() {
         QStringList labels, ids;
@@ -3043,7 +3044,7 @@ public:
         {
             gUiLang = QStringLiteral("en");
             applyChromeLanguage();
-            const bool enOk = m_settingsBtn && m_settingsBtn->text() == QStringLiteral("Settings") && m_sourceBtn && m_sourceBtn->text() == QStringLiteral("Data sources") && m_reorderBtn && m_reorderBtn->text() == QStringLiteral("Reorder") && findChild<QLabel*>(QStringLiteral("heroTitle")) && findChild<QLabel*>(QStringLiteral("heroTitle"))->text() == QStringLiteral("Factory Balancing Calculator");
+            const bool enOk = m_settingsBtn && m_settingsBtn->text() == QStringLiteral("Settings") && m_sourceBtn && m_sourceBtn->text() == QStringLiteral("Data sources") && m_reorderBtn && m_reorderBtn->text() == QStringLiteral("Reorder") && findChild<QLabel*>(QStringLiteral("heroTitle")) && findChild<QLabel*>(QStringLiteral("heroTitle"))->text() == QStringLiteral("Factory Balancer");
             gUiLang = QStringLiteral("zh");
             applyChromeLanguage();
             const bool zhOk = m_settingsBtn && m_settingsBtn->text() == QStringLiteral("设置") && m_reorderBtn && m_reorderBtn->text() == QStringLiteral("调整顺序");
@@ -3292,7 +3293,7 @@ int main(int argc, char** argv) {
     QCoreApplication::setOrganizationName(QStringLiteral("FactoryBalancingCalculator"));
     QCoreApplication::setApplicationName(QStringLiteral("FactoryBalancingCalculatorQtPrototype"));
 
-    QString explicitRoot, screenshotPath, dialogScreenshotPath, reportPath, packKey, viewName, bookViewName, settingsScreenshotPath, uiReportPath, uiDialogName, auditTarget;
+    QString explicitRoot, screenshotPath, dialogScreenshotPath, reportPath, packKey, viewName, bookViewName, settingsScreenshotPath, uiReportPath, uiDialogName, auditTarget, uiLanguageArg;
     int settingsTab = 0, uiDialogTab = 0;
     double auditQty = 0.0;
     bool auditExpand = false;
@@ -3317,6 +3318,7 @@ int main(int argc, char** argv) {
         else if (args[i] == QStringLiteral("--audit-target") && i + 1 < args.size()) auditTarget = args[++i];
         else if (args[i] == QStringLiteral("--audit-qty") && i + 1 < args.size()) auditQty = args[++i].toDouble();
         else if (args[i] == QStringLiteral("--audit-expand") && args[i + 1] == QStringLiteral("1")) { auditExpand = true; ++i; }
+        else if (args[i] == QStringLiteral("--ui-language") && i + 1 < args.size()) uiLanguageArg = args[++i].toLower();
         else if (args[i] == QStringLiteral("--pack") && i + 1 < args.size()) packKey = args[++i];
         else if (args[i] == QStringLiteral("--report") && i + 1 < args.size()) reportPath = args[++i];
     }
@@ -3342,6 +3344,7 @@ int main(int argc, char** argv) {
         }
         gUiLang = (savedLang == QStringLiteral("en")) ? QStringLiteral("en") : QStringLiteral("zh");
     }
+    if (uiLanguageArg == QStringLiteral("en")) gUiLang = QStringLiteral("en");
     QString root = findProjectRoot(explicitRoot);
     if (root.isEmpty()) {
         const QString msg = QStringLiteral("找不到数据目录（需要包含 packs/sample.json）。\n\n请把程序放在完整数据包目录旁，或设置环境变量 FBC_ROOT / 使用 --root <目录> 指向仓库根目录。");

@@ -1,5 +1,7 @@
 # 交接文档 · Factory Balancing Calculator（C++/Qt 原生原型）
 
+> **2026-12-26 第十九轮（v0.57，新反馈目标 round 9）**：英文预览扩展至 PackPage 主配平页左栏/结果标题/KPI/表头/明细与流向页签；新增 --ui-language en 审计；修复英文长文案6处裁切，四组英文几何审计 ISSUES0；selftest PASS。仍为 Preview，配方书/设置其余/关于/获取提示/摘要正文待译。提交 v0.57。
+>
 > **2026-12-26 第十八轮（v0.56，新反馈目标 round 8）**：新增首次启动 LanguageDialog（zh完整/English Preview，QSettings uiLanguage）与设置语言卡片，应用即时刷新外壳；英文目前仅主窗外壳（标题/副标题/徽章/Settings/Data sources/Reorder/页脚）及语言卡双语，其余内部文案仍待抽取，明确标 Preview。selftest LANGUAGE shell preview english=ok chinese=ok PASS，默认构建重编。
 >
 > **2026-12-26 第十七轮（v0.55，新反馈目标 round 6）**：获准 CUA 对默认 v0.54 真实窗口做交互：打开 FOUNDRY 配方书→切图标网格(2.5s)→开多选模式(1.8s)，无障碍树显示正常更新、无卡死；随后关闭对话框/主窗，无残留。卡死根因仍未完全证明，继续压力测试。语言切换/其余汉化仍挂账。

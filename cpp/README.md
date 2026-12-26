@@ -438,6 +438,12 @@ cmake --build cpp/build/mingw
 - **自检**：临时切换 `gUiLang=en` 调用 `applyChromeLanguage()` 断言 Settings/Data sources/Reorder/标题为英文，再切回中文断言恢复；`LANGUAGE shell preview: english=ok chinese=ok result=ok`，SELFTEST PASS；默认构建重编成功。
 - **后续**：继续把 PackPage/RecipeBookDialog/PreferencesDialog 文案抽成中英词条，直到 English 不再是预览；其余挂账同前。
 
+### v0.57 新反馈目标 round 9：英文预览扩展到主配平页并做溢出审计（2026-12-26）
+
+- **更多英文词条**：PackPage 左栏（规划新产能、Target item(s)、Target increase / cycle、items / cycle、Quick、Also plan material lines、机器等级偏好、计算口径、Generate plan、快捷键提示）与结果区（Balancing result、Copy summary/Copied、Reset page defaults、Offline · live、New buildings/Net new power/Building materials/By-products 及单位说明、Buildings to add、四个表头、Building materials、Details/Flow (Sankey)、none needed、N line types、no extra materials、副产物提示/多目标结果标题/单目标结果标题）均已走 fbcT 中英词条；新加 `--ui-language en` 仅用于截图/审计。
+- **英文布局实测修复**：首次英文几何审计在 DSP100%、Evospace125%深色、Mindustry160%、FOUNDRY100%深色均发现 6 处裁切：主标题/副标题/页脚过长、Target increase (net per cycle)、Include building materials…、Tip…。缩短英文文案为 Factory Balancer、Offline balancing for factory games · read-only、Target increase / cycle、Also plan material lines（完整说明移入 tooltip）、Enter / Generate = refresh、紧凑页脚后，四组均 **ISSUES 0**，中文界面不受影响。
+- **验证**：默认构建重建成功；selftest PASS（LANGUAGE shell preview english=ok chinese=ok；全部中文断言保持）。英文仍为 Preview：配方书/设置其余/关于/获取提示/摘要正文等尚未翻译，后续继续。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。
