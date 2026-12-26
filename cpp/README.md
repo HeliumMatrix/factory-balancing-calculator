@@ -348,6 +348,14 @@ cmake --build cpp/build/mingw
 - **验证**：临时构建 `D:/tmp/fbc_build_r1` 重编通过；离屏 selftest 退出0、SELFTEST PASS（新断言与全部旧断言保持）；快捷键设置页 100%浅/100%深/125%深/160%浅 对话框裁切审计 ISSUES 0；`ui_smoke.py --quick` → **UI_SMOKE PASS screens=10 geometry=46**。
 - **说明**：默认构建仍被先前打开的真实窗口占用；未发送真实窗口输入。旧未调用 SettingsDialog 仍保留。
 
+### v0.45 审计模式彻底隔离真实用户设置与窗口几何（2026-12-26，goal round 5）
+
+- **发现隐患**：`--ui-report` 之前只在 selftest 名称空间隔离；单独跑几何审计时仍会读取真实 QSettings（主题/缩放/快捷键/tabOrder）并在 offscreen 中尝试恢复真实窗口几何，导致不同机器结果受用户配置影响，也可能触碰真实配置。
+- **修复**：main 中把 `!uiReportPath.isEmpty()` 与 `--selftest` 同等切到 `FactoryBalancingCalculatorSelfTest / QtPrototypeSelfTest` 名称空间；`MainWindow` 的 `m_restoreUiState` 条件增加 `uiReportPath.isEmpty()`，审计只使用本次显式参数、不读取也不写真实窗口几何/会话。
+- **效果**：几何审计现在使用实际首选窗口尺寸：100%=1480×920、125%=1850×1150、160%=2368×1472（此前 offscreen 会误入几何恢复分支而夹到 1120×774 等较小尺寸）。更大真实尺寸下重新验证仍无裁切。
+- **验证**：临时构建 `D:/tmp/fbc_build_r1` 重编通过；离屏 selftest 退出0/SELFTEST PASS；DSP 白糖×100 125%深色窗口 1850×1150 ISSUES 0、FOUNDRY 160%浅色 2368×1472 ISSUES 0；`ui_smoke.py --quick` → **UI_SMOKE PASS screens=10 geometry=46**（全部 46 项几何审计在隔离模式下通过）。
+- **真实窗口只读检查**：已获准的窗口仍在运行；再次尝试只读 CUA 截图仍返回 `WINDOW_CHANGED: The window size changed during capture; capture the window again`，未发送任何输入、未关闭窗口。默认构建仍待窗口释放后重建。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

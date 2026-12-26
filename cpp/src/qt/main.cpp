@@ -2864,8 +2864,8 @@ int main(int argc, char** argv) {
         else if (args[i] == QStringLiteral("--pack") && i + 1 < args.size()) packKey = args[++i];
         else if (args[i] == QStringLiteral("--report") && i + 1 < args.size()) reportPath = args[++i];
     }
-    if (selftest) {
-        // Automated/offscreen selftests must never read or leave traces in the real user QSettings namespace.
+    if (selftest || !uiReportPath.isEmpty()) {
+        // Automated/offscreen selftests and geometry audits must never read or leave traces in the real user QSettings namespace.
         QCoreApplication::setOrganizationName(QStringLiteral("FactoryBalancingCalculatorSelfTest"));
         QCoreApplication::setApplicationName(QStringLiteral("QtPrototypeSelfTest"));
     }
@@ -2920,7 +2920,7 @@ int main(int argc, char** argv) {
     if (forcedDark >= 0) dark = (forcedDark == 1);
     QIcon appIcon(QDir(root).filePath(QStringLiteral("cpp/assets/app.png")));
     if (!appIcon.isNull()) app.setWindowIcon(appIcon);
-    MainWindow win(root, packs, scale, dark, !selftest && screenshotPath.isEmpty() && dialogScreenshotPath.isEmpty() && reportPath.isEmpty());
+    MainWindow win(root, packs, scale, dark, !selftest && uiReportPath.isEmpty() && screenshotPath.isEmpty() && dialogScreenshotPath.isEmpty() && reportPath.isEmpty());
     if (!packKey.isEmpty()) win.selectPack(packKey);
     if (!auditTarget.isEmpty()) { if (PackPage* p = win.currentPage()) p->auditPlan(auditTarget, auditQty > 0.0 ? auditQty : 10.0, auditExpand); }
     if (viewName == QStringLiteral("sankey")) win.showFlowFor(packKey);
