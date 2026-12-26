@@ -430,6 +430,14 @@ cmake --build cpp/build/mingw
 - 与 v0.47 网格图标懒加载 + v0.52 树图标懒加载合计：FOUNDRY 这类 541 物品大包在本次真实交互序列中未复现卡死；但仍不能证明所有触发路径（快速连续切换、其他大包/真实鼠标事件）已完全解决，后续继续压力测试。
 - 本轮仅验证并更新文档，默认构建已是 v0.54 无需重编。
 
+### v0.56 新反馈目标 round 8：首次启动语言选择与界面语言开关（英文预览基础）（2026-12-26）
+
+- **首次启动选择**：真实交互启动且 QSettings 无 `uiLanguage` 时弹出双语 `LanguageDialog`（简体中文完整 / English Preview），选择写入 `uiLanguage` 后续启动不再询问；自动化 selftest/截图/审计模式强制中文、不弹窗、不污染真实设置。
+- **设置语言切换**：外观与缩放页顶部新增「界面语言 / Language」卡片，两枚可切换按钮；点应用后写 `uiLanguage`、即时刷新主窗外壳并重建页面。恢复默认会把语言恢复为简体中文。
+- **当前英文预览范围（诚实标注）**：已翻译主窗口外壳——窗口标题、主标题/副标题/版本徽章、Settings、Data sources、Reorder、底部说明；`PreferencesDialog` 的语言卡片为双语。**仍未翻译**：游戏页左侧配置/KPI/表格标题与提示、配方书、设置其余卡片、关于页长文等大部分内部文案，因此 English 选项明确标注 Preview，不宣称完整英文版。
+- **自检**：临时切换 `gUiLang=en` 调用 `applyChromeLanguage()` 断言 Settings/Data sources/Reorder/标题为英文，再切回中文断言恢复；`LANGUAGE shell preview: english=ok chinese=ok result=ok`，SELFTEST PASS；默认构建重编成功。
+- **后续**：继续把 PackPage/RecipeBookDialog/PreferencesDialog 文案抽成中英词条，直到 English 不再是预览；其余挂账同前。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

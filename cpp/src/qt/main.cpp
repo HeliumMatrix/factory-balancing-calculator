@@ -56,6 +56,48 @@
 #include <memory>
 #include <vector>
 
+
+static int S(double v);
+// ---------------------------------------------------------------- UI language (foundation for zh / English preview)
+static QString gUiLang = QStringLiteral("zh");
+static bool fbcEnglishUi() { return gUiLang == QStringLiteral("en"); }
+static QString fbcT(const QString& zh, const QString& en) { return fbcEnglishUi() ? en : zh; }
+
+// First-run language chooser. Bilingual labels are intentional: the user may not read Chinese or English yet.
+class LanguageDialog : public QDialog {
+public:
+    explicit LanguageDialog(QWidget* parent = nullptr) : QDialog(parent) {
+        setWindowTitle(QStringLiteral("Language / 界面语言"));
+        setModal(true);
+        setFixedWidth(S(520));
+        auto* lay = new QVBoxLayout(this);
+        lay->setContentsMargins(S(28), S(24), S(28), S(22));
+        lay->setSpacing(S(12));
+        auto* title = new QLabel(QStringLiteral("Choose your language / 选择界面语言"));
+        title->setStyleSheet(QStringLiteral("font-size:%1px;font-weight:800;color:%2;").arg(S(22)).arg(fbcC(QStringLiteral("#0f172a"), QStringLiteral("#f1f5f9"))));
+        title->setWordWrap(true);
+        lay->addWidget(title);
+        auto* desc = new QLabel(QStringLiteral("可以在「设置 → 外观与缩放 → 界面语言」里随时更改。\nYou can change this later in Settings → Appearance & Scale → Language."));
+        desc->setObjectName(QStringLiteral("hint"));
+        desc->setWordWrap(true);
+        desc->setMinimumHeight(S(44));
+        lay->addWidget(desc);
+        auto* zh = new QPushButton(QStringLiteral("简体中文（完整）"));
+        auto* en = new QPushButton(QStringLiteral("English (Preview · 英文界面预览)"));
+        for (auto* b : {zh, en}) { b->setObjectName(QStringLiteral("dialogPrimary")); b->setCursor(Qt::PointingHandCursor); b->setMinimumHeight(S(46)); lay->addWidget(b); }
+        auto* note = new QLabel(QStringLiteral("英文界面目前为预览阶段，部分说明与旧页面仍在逐步翻译；中文界面为完整版本。\nThe English interface is in preview; some older help texts are still being translated."));
+        note->setObjectName(QStringLiteral("hint"));
+        note->setWordWrap(true);
+        note->setMinimumHeight(S(44));
+        lay->addWidget(note);
+        connect(zh, &QPushButton::clicked, this, [this]() { m_lang = QStringLiteral("zh"); accept(); });
+        connect(en, &QPushButton::clicked, this, [this]() { m_lang = QStringLiteral("en"); accept(); });
+    }
+    QString language() const { return m_lang; }
+private:
+    QString m_lang = QStringLiteral("zh");
+};
+
 static double gScale = 1.0;
 static int S(double v) { return qMax(1, int(std::lround(v * gScale))); }
 
@@ -756,8 +798,8 @@ static void fbcSaveShortcutMap(const QMap<QString, QString>& m) {
 
 class PreferencesDialog : public QDialog {
 public:
-    PreferencesDialog(double initialScale, bool initialDark, bool initialSplit, const QMap<QString, QString>& shortcuts, QWidget* parent = nullptr)
-        : QDialog(parent), m_dark(initialDark), m_shortcuts(shortcuts) {
+    PreferencesDialog(double initialScale, bool initialDark, bool initialSplit, const QMap<QString, QString>& shortcuts, QWidget* parent = nullptr, const QString& initialLang = QStringLiteral("zh"))
+        : QDialog(parent), m_dark(initialDark), m_shortcuts(shortcuts), m_lang(initialLang) {
         setWindowTitle(QStringLiteral("设置"));
         setModal(true);
         int prefW = S(700);
@@ -778,6 +820,29 @@ public:
         auto* lay = new QVBoxLayout(look);
         lay->setContentsMargins(S(4), S(12), S(4), S(4));
         lay->setSpacing(S(10));
+        auto* langCard = new QFrame;
+        langCard->setObjectName(QStringLiteral("card"));
+        auto* lc = new QVBoxLayout(langCard);
+        lc->setContentsMargins(S(18), S(14), S(18), S(16));
+        lc->setSpacing(S(8));
+        lc->addWidget(sectionTitle(QStringLiteral("界面语言 / Language")));
+        auto* langDesc = new QLabel(QStringLiteral("简体中文为完整界面；English 为预览版，核心按钮与外壳已翻译，部分旧帮助/提示仍在逐步补全。切换后点「应用」立即生效。"));
+        langDesc->setObjectName(QStringLiteral("hint"));
+        langDesc->setWordWrap(true);
+        langDesc->setMinimumHeight(S(36));
+        lc->addWidget(langDesc);
+        auto* langRow = new QHBoxLayout;
+        langRow->setSpacing(S(8));
+        m_langZh = new QPushButton(QStringLiteral("简体中文"));
+        m_langEn = new QPushButton(QStringLiteral("English (Preview)"));
+        for (auto* b : {m_langZh, m_langEn}) { b->setObjectName(QStringLiteral("ghostButton")); b->setCheckable(true); b->setCursor(Qt::PointingHandCursor); }
+        m_langZh->setChecked(m_lang != QStringLiteral("en"));
+        m_langEn->setChecked(m_lang == QStringLiteral("en"));
+        connect(m_langZh, &QPushButton::clicked, this, [this]() { m_lang = QStringLiteral("zh"); m_langZh->setChecked(true); m_langEn->setChecked(false); });
+        connect(m_langEn, &QPushButton::clicked, this, [this]() { m_lang = QStringLiteral("en"); m_langEn->setChecked(true); m_langZh->setChecked(false); });
+        langRow->addWidget(m_langZh); langRow->addWidget(m_langEn); langRow->addStretch(1);
+        lc->addLayout(langRow);
+        lay->addWidget(langCard);
         auto* appearanceCard = new QFrame;
         appearanceCard->setObjectName(QStringLiteral("card"));
         auto* ac = new QVBoxLayout(appearanceCard);
@@ -999,6 +1064,7 @@ public:
         connect(m_slider, &QSlider::valueChanged, this, [this](int v) { updatePreview(v); });
         connect(reset, &QPushButton::clicked, this, [this]() {
             m_slider->setValue(100); m_themeLight->setChecked(true); m_dark = false; m_split->setChecked(false);
+            m_lang = QStringLiteral("zh"); m_langZh->setChecked(true); m_langEn->setChecked(false);
             m_resetRecipeView = true;
             const QVector<ShortcutSpec> specs = fbcShortcutSpecs();
             for (auto& pair : m_keyEditors) {
@@ -1013,6 +1079,7 @@ public:
     double scale() const { return m_slider->value() / 100.0; }
     bool darkTheme() const { return m_dark; }
     bool splitPacks() const { return m_split->isChecked(); }
+    QString language() const { return m_lang; }
     bool resetRecipeViewRequested() const { return m_resetRecipeView; }
     QString shortcutStatusFor(const QString& id) const {
         for (int i = 0; i < m_keyEditors.size() && i < m_keyStatus.size(); ++i) if (m_keyEditors[i].first == id) return m_keyStatus[i]->text();
@@ -1065,6 +1132,9 @@ private:
     QMap<QString, QString> m_shortcuts;
     bool m_dark = false;
     bool m_resetRecipeView = false;
+    QString m_lang = QStringLiteral("zh");
+    QPushButton* m_langZh = nullptr;
+    QPushButton* m_langEn = nullptr;
 };
 
 // ---------------------------------------------------------------- Pack page
@@ -2406,7 +2476,7 @@ public:
         : QMainWindow(parent), m_root(root), m_packs(packs), m_scale(scale), m_dark(dark), m_restoreUiState(restoreUiState) {
         m_shortcuts = fbcLoadShortcutMap();
         { QSettings st; m_splitPacks = st.value(QStringLiteral("splitPacks"), false).toBool(); m_tabOrder = st.value(QStringLiteral("tabOrderV1")).toStringList(); }
-        setWindowTitle(QStringLiteral("配平计算器 · Factory Balancing Calculator"));
+        setWindowTitle(fbcT(QStringLiteral("配平计算器 · Factory Balancing Calculator"), QStringLiteral("Factory Balancing Calculator")));
         QIcon appIcon(QDir(root).filePath(QStringLiteral("cpp/assets/app.png")));
         if (!appIcon.isNull()) setWindowIcon(appIcon);
         auto* central = new QWidget;
@@ -2423,24 +2493,26 @@ public:
         titleCol->setSpacing(S(2));
         auto* kicker = new QLabel(QStringLiteral("FACTORY BALANCING CALCULATOR"));
         kicker->setObjectName(QStringLiteral("heroKicker"));
-        auto* title = new QLabel(QStringLiteral("配平计算器"));
+        auto* title = new QLabel(fbcT(QStringLiteral("配平计算器"), QStringLiteral("Factory Balancing Calculator")));
         title->setObjectName(QStringLiteral("heroTitle"));
-        auto* sub = new QLabel(QStringLiteral("给工厂与自动化类游戏用的离线配平工具  ·  只读、离线、不碰游戏进程"));
+        auto* sub = new QLabel(fbcT(QStringLiteral("给工厂与自动化类游戏用的离线配平工具  ·  只读、离线、不碰游戏进程"), QStringLiteral("Offline balancing toolkit for factory & automation games  ·  read-only, offline, never touches game saves")));
         sub->setObjectName(QStringLiteral("heroSub"));
         titleCol->addWidget(kicker);
         titleCol->addWidget(title);
         titleCol->addWidget(sub);
         hl->addLayout(titleCol, 1);
-        auto* badge = new QLabel(QStringLiteral("C++ / Qt 6 原生原型 · 多游戏"));
+        auto* badge = new QLabel(fbcT(QStringLiteral("C++ / Qt 6 原生原型 · 多游戏"), QStringLiteral("C++ / Qt 6 native · multi-game")));
         badge->setObjectName(QStringLiteral("versionBadge"));
         hl->addWidget(badge, 0, Qt::AlignVCenter);
-        auto* settingsBtn = new QPushButton(QStringLiteral("设置"));
+        auto* settingsBtn = new QPushButton(fbcT(QStringLiteral("设置"), QStringLiteral("Settings")));
+        m_settingsBtn = settingsBtn;
         settingsBtn->setObjectName(QStringLiteral("heroButton"));
         settingsBtn->setCursor(Qt::PointingHandCursor);
         hl->addWidget(settingsBtn, 0, Qt::AlignVCenter);
         settingsBtn->setToolTip(QStringLiteral("打开统一设置（Ctrl+,）"));
         connect(settingsBtn, &QPushButton::clicked, this, [this]() { openSettings(); });
-        auto* sourceBtn = new QPushButton(QStringLiteral("数据来源"));
+        auto* sourceBtn = new QPushButton(fbcT(QStringLiteral("数据来源"), QStringLiteral("Data sources")));
+        m_sourceBtn = sourceBtn;
         sourceBtn->setObjectName(QStringLiteral("heroButton"));
         sourceBtn->setCursor(Qt::PointingHandCursor);
         sourceBtn->setToolTip(QStringLiteral("查看当前游戏数据包的版本、规模、中文化覆盖与来源/许可说明"));
@@ -2455,6 +2527,7 @@ public:
             box.exec();
         });
         hl->addWidget(sourceBtn, 0, Qt::AlignVCenter);
+        applyChromeLanguage();
         lay->addWidget(hero);
 
         // Recipe-book switcher for merged tabs (planets / recipe books / mods of the same game). Hidden when a tab has only one variant.
@@ -2494,12 +2567,15 @@ public:
         auto* reorderBtn = new QPushButton(QStringLiteral("调整顺序"));
         reorderBtn->setObjectName(QStringLiteral("tabOrderButton"));
         reorderBtn->setCursor(Qt::PointingHandCursor);
-        reorderBtn->setToolTip(QStringLiteral("打开独立的页签顺序调整窗口（上移/下移/恢复默认）"));
+        reorderBtn->setText(fbcT(QStringLiteral("调整顺序"), QStringLiteral("Reorder")));
+        reorderBtn->setToolTip(fbcT(QStringLiteral("打开独立的页签顺序调整窗口（上移/下移/恢复默认）"), QStringLiteral("Open a small dialog to reorder game tabs")));
+        m_reorderBtn = reorderBtn;
         connect(reorderBtn, &QPushButton::clicked, this, [this]() { openReorderDialog(); });
         m_tabs->setCornerWidget(reorderBtn, Qt::TopRightCorner);
         lay->addWidget(m_tabs, 1);
 
-        auto* footer = new QLabel(QStringLiteral("配平内核：纯标准 C++ 零第三方依赖  ·  UI：Qt 6 Widgets  ·  离线原型：存档导入、蓝图与施工单导出等旧版功能尚未全部迁入"));
+        auto* footer = new QLabel(fbcT(QStringLiteral("配平内核：纯标准 C++ 零第三方依赖  ·  UI：Qt 6 Widgets  ·  离线原型：存档导入、蓝图与施工单导出等旧版功能尚未全部迁入"), QStringLiteral("Core: standard C++ with zero third-party deps  ·  UI: Qt 6 Widgets  ·  offline prototype: save import, blueprints and report export are not migrated yet")));
+        m_footer = footer;
         footer->setObjectName(QStringLiteral("hint"));
         footer->setAlignment(Qt::AlignCenter);
         lay->addWidget(footer);
@@ -2593,6 +2669,16 @@ public:
             QSettings().setValue(QStringLiteral("tabOrderV1"), m_tabOrder);
         }
     }
+    void applyChromeLanguage() {
+        setWindowTitle(fbcT(QStringLiteral("配平计算器 · Factory Balancing Calculator"), QStringLiteral("Factory Balancing Calculator")));
+        if (auto* l = findChild<QLabel*>(QStringLiteral("heroTitle"))) l->setText(fbcT(QStringLiteral("配平计算器"), QStringLiteral("Factory Balancing Calculator")));
+        if (auto* l = findChild<QLabel*>(QStringLiteral("heroSub"))) l->setText(fbcT(QStringLiteral("给工厂与自动化类游戏用的离线配平工具  ·  只读、离线、不碰游戏进程"), QStringLiteral("Offline balancing toolkit for factory & automation games  ·  read-only, offline, never touches game saves")));
+        if (auto* l = findChild<QLabel*>(QStringLiteral("versionBadge"))) l->setText(fbcT(QStringLiteral("C++ / Qt 6 原生原型 · 多游戏"), QStringLiteral("C++ / Qt 6 native · multi-game")));
+        if (m_settingsBtn) m_settingsBtn->setText(fbcT(QStringLiteral("设置"), QStringLiteral("Settings")));
+        if (m_sourceBtn) m_sourceBtn->setText(fbcT(QStringLiteral("数据来源"), QStringLiteral("Data sources")));
+        if (m_reorderBtn) m_reorderBtn->setText(fbcT(QStringLiteral("调整顺序"), QStringLiteral("Reorder")));
+        if (m_footer) m_footer->setText(fbcT(QStringLiteral("配平内核：纯标准 C++ 零第三方依赖  ·  UI：Qt 6 Widgets  ·  离线原型：存档导入、蓝图与施工单导出等旧版功能尚未全部迁入"), QStringLiteral("Core: standard C++ with zero third-party deps  ·  UI: Qt 6 Widgets  ·  offline prototype: save import, blueprints and report export are not migrated yet")));
+    }
     void openReorderDialog() {
         QStringList labels, ids;
         for (int i = 0; i < m_tabs->count(); ++i) {
@@ -2649,7 +2735,7 @@ public:
         if (id.startsWith(QStringLiteral("tab."))) { const int i = id.mid(4).toInt(); if (i >= 0 && i < m_tabs->count()) m_tabs->setCurrentIndex(i); }
     }
     QString heroTitleText() const { return windowTitle(); }
-    QWidget* preferencesForPreview() { return new PreferencesDialog(m_scale, m_dark, m_splitPacks, m_shortcuts, this); }
+    QWidget* preferencesForPreview() { return new PreferencesDialog(m_scale, m_dark, m_splitPacks, m_shortcuts, this, gUiLang); }
     QString uiGeometryReport() const {
         QStringList lines;
         lines << QStringLiteral("WINDOW %1x%2 variant=%3 scale=%4 dark=%5 tabs=%6").arg(width()).arg(height()).arg(currentVariant()).arg(m_scale).arg(m_dark ? 1 : 0).arg(m_tabs->count());
@@ -2954,6 +3040,16 @@ public:
             report += QStringLiteral("MULTI target: bookedChecked=%1 targets=%2 plannedTargets=%3 buildings=%4 summaryGrouped=%5 result=%6\n").arg(mb.checkedCount()).arg(dspPage->targetIds().size()).arg(mr.targets.size()).arg(mr.total_buildings()).arg(dspPage->summaryForCopy().contains(QStringLiteral("目标（2 种）")) ? QStringLiteral("yes") : QStringLiteral("no")).arg(bookMultiOk && planMultiOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
             if (!bookMultiOk || !planMultiOk) ok = false;
         }
+        {
+            gUiLang = QStringLiteral("en");
+            applyChromeLanguage();
+            const bool enOk = m_settingsBtn && m_settingsBtn->text() == QStringLiteral("Settings") && m_sourceBtn && m_sourceBtn->text() == QStringLiteral("Data sources") && m_reorderBtn && m_reorderBtn->text() == QStringLiteral("Reorder") && findChild<QLabel*>(QStringLiteral("heroTitle")) && findChild<QLabel*>(QStringLiteral("heroTitle"))->text() == QStringLiteral("Factory Balancing Calculator");
+            gUiLang = QStringLiteral("zh");
+            applyChromeLanguage();
+            const bool zhOk = m_settingsBtn && m_settingsBtn->text() == QStringLiteral("设置") && m_reorderBtn && m_reorderBtn->text() == QStringLiteral("调整顺序");
+            report += QStringLiteral("LANGUAGE shell preview: english=%1 chinese=%2 result=%3\n").arg(enOk ? QStringLiteral("ok") : QStringLiteral("FAIL"), zhOk ? QStringLiteral("ok") : QStringLiteral("FAIL")).arg(enOk && zhOk ? QStringLiteral("ok") : QStringLiteral("FAIL"));
+            if (!enOk || !zhOk) ok = false;
+        }
         if (PackPage* dspReset = pageFor(QStringLiteral("dsp"))) {
             dspReset->selectTargetForTest(QStringLiteral("1201"));
             dspReset->setDevicePreference(QStringLiteral("assembler"), QStringLiteral("2303"));
@@ -2973,7 +3069,7 @@ public:
 
 private:
     void openSettings() {
-        PreferencesDialog dlg(m_scale, m_dark, m_splitPacks, m_shortcuts, this);
+        PreferencesDialog dlg(m_scale, m_dark, m_splitPacks, m_shortcuts, this, gUiLang);
         if (dlg.exec() == QDialog::Accepted) {
             double ns = dlg.scale();
             bool nd = dlg.darkTheme();
@@ -2988,6 +3084,10 @@ private:
             m_dark = nd;
             m_splitPacks = nsp;
             m_shortcuts = nkeys;
+            const bool langChanged = gUiLang != dlg.language();
+            gUiLang = dlg.language();
+            st.setValue(QStringLiteral("uiLanguage"), gUiLang);
+            if (langChanged) applyChromeLanguage();
             const QString keep = currentVariant();
             applyScale(ns, keep);
             rebuildShortcuts();
@@ -3147,6 +3247,10 @@ private:
     QWidget* m_groupBar = nullptr;
     QComboBox* m_groupCombo = nullptr;
     QLabel* m_groupHint = nullptr;
+    QPushButton* m_settingsBtn = nullptr;
+    QPushButton* m_sourceBtn = nullptr;
+    QPushButton* m_reorderBtn = nullptr;
+    QLabel* m_footer = nullptr;
     QStringList m_tabOrder;
 };
 
@@ -3224,6 +3328,19 @@ int main(int argc, char** argv) {
         QSettings testSettings;
         testSettings.clear();
         testSettings.sync();
+    }
+    const bool automatedRun = selftest || !uiReportPath.isEmpty() || !screenshotPath.isEmpty() || !dialogScreenshotPath.isEmpty() || !settingsScreenshotPath.isEmpty() || !reportPath.isEmpty();
+    gUiLang = QStringLiteral("zh");
+    if (!automatedRun) {
+        QSettings uiSt;
+        QString savedLang = uiSt.value(QStringLiteral("uiLanguage")).toString();
+        if (savedLang.isEmpty()) {
+            LanguageDialog langDlg;
+            langDlg.exec();
+            savedLang = langDlg.language();
+            uiSt.setValue(QStringLiteral("uiLanguage"), savedLang);
+        }
+        gUiLang = (savedLang == QStringLiteral("en")) ? QStringLiteral("en") : QStringLiteral("zh");
     }
     QString root = findProjectRoot(explicitRoot);
     if (root.isEmpty()) {
