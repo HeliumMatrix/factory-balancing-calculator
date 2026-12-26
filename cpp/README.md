@@ -381,6 +381,12 @@ cmake --build cpp/build/mingw
 - **验证**：临时构建重编通过；离屏 selftest 退出0/SELFTEST PASS，新增断言 `CHECK mindustry official-zh serpulo=17/17 erekir=12/12 phaseFabric=相织布 unit=相织布编织器`。
 - **仍未完成**：界面中英语言切换、首次启动语言选择、多目标选择、卡死根因完整定位、其余游戏真实图标。界面文案仍是中文硬编码。
 
+### v0.49 新反馈目标 round 2：全部页签改用真实游戏图标素材（2026-12-26）
+
+- **补齐剩余页签图标**：从官方站点获取 Factorio（factorio.com/static/img/favicon.ico）、Satisfactory（satisfactorygame.com/favicon.ico）、Endfield（endfield.gryphline.com/favicon.ico）官方 favicon，转 128×128 RGBA 写入 `icons/games/`。结合 v0.47 从本机 Steam 已安装游戏 exe 提取的 FOUNDRY/DSP/Mindustry/CivIdle/IndustryIdle/shapez，当前所有可见游戏页签均为真实游戏图标/官方素材；Evospace 仍为上游 MIT 图集里的 Copper Macerator 机器像素图（真实游戏素材但非 Logo，后续有可靠 Logo 可替换）。旧的字母渐变占位图已全部退出可见页签。
+- **验证**：临时构建下 `ui_smoke.py --quick` → **UI_SMOKE PASS screens=10 geometry=46**（Mindustry 中文名称/单元名替换后各游戏主界面、配方书、设置三页仍无裁切）；此前 selftest 退出0/SELFTEST PASS（含 Mindustry 官方中文断言）。
+- **仍未完成**：界面中英语言切换与首次启动语言选择、目标产物多选、卡死根因完整定位、Satisfactory/Factorio/CivIdle/IndustryIdle/Evospace 的进一步汉化。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。
