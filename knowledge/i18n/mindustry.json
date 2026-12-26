@@ -1,0 +1,247 @@
+{
+ "schema": "fbc-i18n-v1",
+ "pack": "mindustry",
+ "locale": "zh_CN",
+ "source_name": "Mindustry 官方简体中文语言包（本机已安装 Steam 版 jre/desktop.jar: bundles/bundle_zh_CN.properties）",
+ "source_title": "bundle_zh_CN.properties",
+ "source_sha256": "dc119562b2cffdcba4dd4c95d469f6007df1a893c5c41017f0613c89ccc6e0fb",
+ "license": "游戏自带本地化文本，版权归 Mindustry / Anuke 及贡献者；仅保存名称映射用于非官方中文显示",
+ "items": {
+  "coal": {
+   "zh": "煤炭",
+   "source_key": "item.coal.name"
+  },
+  "graphite": {
+   "zh": "石墨",
+   "source_key": "item.graphite.name"
+  },
+  "copper": {
+   "zh": "铜",
+   "source_key": "item.copper.name"
+  },
+  "lead": {
+   "zh": "铅",
+   "source_key": "item.lead.name"
+  },
+  "liquid-water": {
+   "zh": "水",
+   "source_key": "liquid.water.name"
+  },
+  "titanium": {
+   "zh": "钛",
+   "source_key": "item.titanium.name"
+  },
+  "silicon": {
+   "zh": "硅",
+   "source_key": "item.silicon.name"
+  },
+  "sand": {
+   "zh": "沙",
+   "source_key": "item.sand.name"
+  },
+  "pyratite": {
+   "zh": "硫化物",
+   "source_key": "item.pyratite.name"
+  },
+  "metaglass": {
+   "zh": "钢化玻璃",
+   "source_key": "item.metaglass.name"
+  },
+  "plastanium": {
+   "zh": "塑钢",
+   "source_key": "item.plastanium.name"
+  },
+  "liquid-oil": {
+   "zh": "石油",
+   "source_key": "liquid.oil.name"
+  },
+  "thorium": {
+   "zh": "钍",
+   "source_key": "item.thorium.name"
+  },
+  "phaseFabric": {
+   "zh": "相织布",
+   "source_key": "item.phase-fabric.name"
+  },
+  "surgeAlloy": {
+   "zh": "巨浪合金",
+   "source_key": "item.surge-alloy.name"
+  },
+  "scrap": {
+   "zh": "废料",
+   "source_key": "item.scrap.name"
+  },
+  "beryllium": {
+   "zh": "铍",
+   "source_key": "item.beryllium.name"
+  },
+  "oxide": {
+   "zh": "氧化物",
+   "source_key": "item.oxide.name"
+  },
+  "tungsten": {
+   "zh": "钨",
+   "source_key": "item.tungsten.name"
+  },
+  "carbide": {
+   "zh": "碳化物",
+   "source_key": "item.carbide.name"
+  },
+  "fissileMatter": {
+   "zh": "裂变产物",
+   "source_key": "item.fissile-matter.name"
+  },
+  "sporePod": {
+   "zh": "孢子荚",
+   "source_key": "item.spore-pod.name"
+  }
+ },
+ "buildings": {
+  "graphite-press": {
+   "zh": "石墨压缩机",
+   "source_key": "block.graphite-press.name"
+  },
+  "multi-press": {
+   "zh": "多重压缩机",
+   "source_key": "block.multi-press.name"
+  },
+  "silicon-smelter": {
+   "zh": "硅冶炼厂",
+   "source_key": "block.silicon-smelter.name"
+  },
+  "silicon-crucible": {
+   "zh": "热能坩埚",
+   "source_key": "block.silicon-crucible.name"
+  },
+  "kiln": {
+   "zh": "窑炉",
+   "source_key": "block.kiln.name"
+  },
+  "plastanium-compressor": {
+   "zh": "塑钢压缩机",
+   "source_key": "block.plastanium-compressor.name"
+  },
+  "phase-weaver": {
+   "zh": "相织布编织器",
+   "source_key": "block.phase-weaver.name"
+  },
+  "surge-smelter": {
+   "zh": "合金冶炼厂",
+   "source_key": "block.surge-smelter.name"
+  },
+  "pulverizer": {
+   "zh": "粉碎机",
+   "source_key": "block.pulverizer.name"
+  },
+  "coal-centrifuge": {
+   "zh": "煤炭离心机",
+   "source_key": "block.coal-centrifuge.name"
+  },
+  "silicon-arc-furnace": {
+   "zh": "电弧硅炉",
+   "source_key": "block.silicon-arc-furnace.name"
+  },
+  "oxidation-chamber": {
+   "zh": "氧化室",
+   "source_key": "block.oxidation-chamber.name"
+  },
+  "carbide-crucible": {
+   "zh": "碳化物坩埚",
+   "source_key": "block.carbide-crucible.name"
+  },
+  "slag-centrifuge": {
+   "zh": "矿渣离心机",
+   "source_key": "block.slag-centrifuge.name"
+  },
+  "surge-crucible": {
+   "zh": "合金坩埚",
+   "source_key": "block.surge-crucible.name"
+  },
+  "phase-synthesizer": {
+   "zh": "相织布合成机",
+   "source_key": "block.phase-synthesizer.name"
+  },
+  "heat-reactor": {
+   "zh": "热量反应堆",
+   "source_key": "block.heat-reactor.name"
+  },
+  "cultivator": {
+   "zh": "培养机",
+   "source_key": "block.cultivator.name"
+  }
+ },
+ "units": {
+  "graphite-press::GenericCrafter": {
+   "zh": "石墨压缩机",
+   "source_key": "block.graphite-press.name"
+  },
+  "multi-press::GenericCrafter": {
+   "zh": "多重压缩机",
+   "source_key": "block.multi-press.name"
+  },
+  "silicon-smelter::GenericCrafter": {
+   "zh": "硅冶炼厂",
+   "source_key": "block.silicon-smelter.name"
+  },
+  "silicon-crucible::AttributeCrafter": {
+   "zh": "热能坩埚",
+   "source_key": "block.silicon-crucible.name"
+  },
+  "kiln::GenericCrafter": {
+   "zh": "窑炉",
+   "source_key": "block.kiln.name"
+  },
+  "plastanium-compressor::GenericCrafter": {
+   "zh": "塑钢压缩机",
+   "source_key": "block.plastanium-compressor.name"
+  },
+  "phase-weaver::GenericCrafter": {
+   "zh": "相织布编织器",
+   "source_key": "block.phase-weaver.name"
+  },
+  "surge-smelter::GenericCrafter": {
+   "zh": "合金冶炼厂",
+   "source_key": "block.surge-smelter.name"
+  },
+  "pulverizer::GenericCrafter": {
+   "zh": "粉碎机",
+   "source_key": "block.pulverizer.name"
+  },
+  "coal-centrifuge::GenericCrafter": {
+   "zh": "煤炭离心机",
+   "source_key": "block.coal-centrifuge.name"
+  },
+  "silicon-arc-furnace::GenericCrafter": {
+   "zh": "电弧硅炉",
+   "source_key": "block.silicon-arc-furnace.name"
+  },
+  "oxidation-chamber::HeatProducer": {
+   "zh": "氧化室",
+   "source_key": "block.oxidation-chamber.name"
+  },
+  "carbide-crucible::HeatCrafter": {
+   "zh": "碳化物坩埚",
+   "source_key": "block.carbide-crucible.name"
+  },
+  "slag-centrifuge::GenericCrafter": {
+   "zh": "矿渣离心机",
+   "source_key": "block.slag-centrifuge.name"
+  },
+  "surge-crucible::HeatCrafter": {
+   "zh": "合金坩埚",
+   "source_key": "block.surge-crucible.name"
+  },
+  "phase-synthesizer::HeatCrafter": {
+   "zh": "相织布合成机",
+   "source_key": "block.phase-synthesizer.name"
+  },
+  "heat-reactor::HeatProducer": {
+   "zh": "热量反应堆",
+   "source_key": "block.heat-reactor.name"
+  },
+  "cultivator::AttributeCrafter": {
+   "zh": "培养机",
+   "source_key": "block.cultivator.name"
+  }
+ }
+}

@@ -373,6 +373,14 @@ cmake --build cpp/build/mingw
 - **自检更新**：旧 TABS swipe/hold 断言退役（代码保留但 if(false)），新增 `TABS interaction: wheelIgnored=yes dragDoesNotReorder=yes orderDialogMovesAndRestores=yes result=ok`；PACK_GROUPS 改为断言 PackHost 内部切换条。临时构建 `D:/tmp/fbc_build_r1` 重编通过；离屏 selftest 退出0、SELFTEST PASS；Mindustry/FOUNDRY160%/DSP125% 主窗口几何审计 ISSUES 0；离屏渲染新版合并 Mindustry 截图成功。
 - **尚未完成（后续轮次）**：剩余 Satisfactory/Factorio/Evospace 等真实图标；汉化补齐与社区源核对；界面中英语言切换 + 首次启动语言选择（当前 UI 文案仍为中文硬编码）；目标产物多选模式及图标尺寸调整；卡死根因的完整定位（懒加载仅降低开销，尚需真实交互复现/压力测试）；默认构建仍被旧真实窗口占用。
 
+### v0.48 新反馈目标 round 1：Mindustry 官方中文名接入（2026-12-26）
+
+- **汉化进展（Mindustry）**：新增 `tools/import_mindustry_i18n.py`，从本机已安装 Steam 版 Mindustry 的 `jre/desktop.jar!bundles/bundle_zh_CN.properties`（SHA-256 dc119562…）读取官方简体中文名称，生成 `knowledge/i18n/mindustry.json`：22/22 物品、18/18 使用到的建筑、18 个产线单元显示名全部有官方中文（如 phaseFabric 相织布、phase-weaver 相织布编织器、liquid-oil 石油）。仅保存名称映射与来源哈希，不再分发游戏本体。
+- **加载器通用化**：`fbcLoadPack` 的 `knowledge/i18n/<pack>.json` 除原有 items 外，可选读取 buildings / units 映射；unit 显示名更新为中文，物品来源标题支持顶层 source_title（官方游戏语言包）与条目级来源。UI 的配方书 tooltip / 目标元信息不再硬编码“Official Factorio Wiki”，有 revision 显示来源标题+rev，无 revision 的官方语言包明确显示来源文件名。
+- **效果**：Mindustry 塞普罗 17/17、埃里克尔 12/12 物品已汉化，配方书/主界面/结果表/摘要中机器名与物品名均为中文，不再标黄“未汉化”；Factorio 66/194 原有 Wiki 译名断言保持不变。其他包汉化缺口仍待后续（Satisfactory 0、Factorio 128、CivIdle、IndustryIdle、Evospace 等）。
+- **验证**：临时构建重编通过；离屏 selftest 退出0/SELFTEST PASS，新增断言 `CHECK mindustry official-zh serpulo=17/17 erekir=12/12 phaseFabric=相织布 unit=相织布编织器`。
+- **仍未完成**：界面中英语言切换、首次启动语言选择、多目标选择、卡死根因完整定位、其余游戏真实图标。界面文案仍是中文硬编码。
+
 ## 尚未完成 / 下一步
 
 1. 继续打磨 Qt UI：真实运行反馈、主题/暗色模式、空状态/提示、表格列宽自适应、键盘导航、页签拖拽的进一步插入指示。

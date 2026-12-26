@@ -373,7 +373,7 @@ inline bool fbcLoadPack(const QString& root, const QString& key, PackData& pack,
                 existing.value().zh = zh;
                 existing.value().hasZh = true;
                 existing.value().zhFromOfficialWiki = true;
-                existing.value().zhSourceTitle = o.value(QStringLiteral("source_title")).toString();
+                existing.value().zhSourceTitle = o.value(QStringLiteral("source_title")).toString(idoc.object().value(QStringLiteral("source_title")).toString());
                 existing.value().zhSourceRevision = o.value(QStringLiteral("source_revision")).toInt();
             }
         }
@@ -399,6 +399,34 @@ inline bool fbcLoadPack(const QString& root, const QString& key, PackData& pack,
         rec.construction = fbcReadAmounts(o.value(QStringLiteral("construction")));
         rec.power = o.value(QStringLiteral("power")).toDouble(0.0);
         pack.recipes[id.toStdString()] = rec;
+    }
+    // Optional reviewed translations for building/machine display names (knowledge/i18n/<pack>.json: buildings/units maps).
+    QFile i18nMeta(QDir(root).filePath(QStringLiteral("knowledge/i18n/%1.json").arg(key)));
+    if (i18nMeta.open(QIODevice::ReadOnly)) {
+        QJsonParseError mpe;
+        QJsonDocument mdoc = QJsonDocument::fromJson(i18nMeta.readAll(), &mpe);
+        if (mpe.error == QJsonParseError::NoError && mdoc.isObject()) {
+            const QJsonObject mo = mdoc.object();
+            const QString defaultSource = mo.value(QStringLiteral("source_title")).toString();
+            const QJsonObject bmap = mo.value(QStringLiteral("buildings")).toObject();
+            for (auto it = bmap.constBegin(); it != bmap.constEnd(); ++it) {
+                auto existing = pack.items.find(it.key());
+                if (existing == pack.items.end() || existing.value().hasZh) continue;
+                const QJsonObject o = it.value().toObject();
+                const QString zh = o.value(QStringLiteral("zh")).toString();
+                if (zh.isEmpty() || !fbcContainsCjk(zh)) continue;
+                existing.value().zh = zh; existing.value().hasZh = true; existing.value().zhFromOfficialWiki = true;
+                existing.value().zhSourceTitle = o.value(QStringLiteral("source_title")).toString(defaultSource);
+            }
+            const QJsonObject umap = mo.value(QStringLiteral("units")).toObject();
+            for (auto it = umap.constBegin(); it != umap.constEnd(); ++it) {
+                auto existing = pack.units.find(it.key());
+                if (existing == pack.units.end()) continue;
+                const QString zh = it.value().toObject().value(QStringLiteral("zh")).toString();
+                if (zh.isEmpty() || !fbcContainsCjk(zh)) continue;
+                existing.value().labelZh = zh; existing.value().label = zh;
+            }
+        }
     }
     if (!planetFilter.isEmpty()) {
         // Per-planet virtual pack: keep only items referenced by that planet's recipes/construction costs.

@@ -326,7 +326,7 @@ public:
                 child->setForeground(2, QColor(fbcC(QStringLiteral("#b45309"), QStringLiteral("#fbbf24"))));
                 child->setText(2, child->text(2) + QStringLiteral(" · 未汉化"));
             } else if (it.value().zhFromOfficialWiki) {
-                child->setToolTip(0, QStringLiteral("中文名来源：Official Factorio Wiki 中文页面「%1」（rev %2）").arg(it.value().zhSourceTitle).arg(it.value().zhSourceRevision));
+                child->setToolTip(0, it.value().zhSourceRevision > 0 ? QStringLiteral("中文名来源：「%1」（rev %2）").arg(it.value().zhSourceTitle).arg(it.value().zhSourceRevision) : QStringLiteral("中文名来源：游戏官方语言包「%1」").arg(it.value().zhSourceTitle));
             }
             child->setData(0, Qt::UserRole, id);
             child->setData(0, Qt::UserRole + 1, cat);
@@ -1571,7 +1571,7 @@ private:
         m_targetDisplayFull = display;
         refreshTargetText();
         if (!inf.hasZh) m_targetMeta->setText(QStringLiteral("%1  ·  该数据包缺少中文译名，暂显示原文").arg(id));
-        else if (inf.zhFromOfficialWiki) m_targetMeta->setText(QStringLiteral("%1  ·  中文名来自 Official Factorio Wiki（rev %2）").arg(id).arg(inf.zhSourceRevision));
+        else if (inf.zhFromOfficialWiki) m_targetMeta->setText(inf.zhSourceRevision > 0 ? QStringLiteral("%1  ·  中文名来自「%2」（rev %3）").arg(id, inf.zhSourceTitle).arg(inf.zhSourceRevision) : QStringLiteral("%1  ·  中文名来自游戏官方语言包（%2）").arg(id, inf.zhSourceTitle));
         else m_targetMeta->setText(QStringLiteral("%1  ·  已汉化").arg(id));
         if (plan) runPlan();
     }
@@ -2569,7 +2569,9 @@ public:
                 && !sp->recipes.count("oxidation-chamber::HeatProducer") && !ep->recipes.count("graphite-press::GenericCrafter")
                 && !sp->items.contains(QStringLiteral("tungsten")) && !sp->items.contains(QStringLiteral("carbide"))
                 && !ep->items.contains(QStringLiteral("sporePod")) && !ep->items.contains(QStringLiteral("plastanium"))
-                && sp->category.value(QStringLiteral("copper")) == CatNatural && sp->category.value(QStringLiteral("sand")) == CatNatural;
+                && sp->category.value(QStringLiteral("copper")) == CatNatural && sp->category.value(QStringLiteral("sand")) == CatNatural
+                && sp->localizedCount() == 17 && ep->localizedCount() == 12 && sp->info(QStringLiteral("phaseFabric")).zh == QStringLiteral("相织布") && ep->info(QStringLiteral("silicon")).zh == QStringLiteral("硅") && sp->unitName(QStringLiteral("phase-weaver::GenericCrafter")) == QStringLiteral("相织布编织器");
+            report += QStringLiteral("CHECK mindustry official-zh serpulo=%1/17 erekir=%2/12 phaseFabric=%3 unit=%4 \n").arg(sp->localizedCount()).arg(ep->localizedCount()).arg(sp->info(QStringLiteral("phaseFabric")).zh, sp->unitName(QStringLiteral("phase-weaver::GenericCrafter")));
             report += QStringLiteral("CHECK mindustry serpulo=%1u/%2i erekir=%3u/%4i splitOk=%5\n").arg(uint(sp->recipes.size())).arg(sp->items.size()).arg(uint(ep->recipes.size())).arg(ep->items.size()).arg(planetOk ? QStringLiteral("yes") : QStringLiteral("NO"));
             if (!planetOk) ok = false;
         }
